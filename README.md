@@ -1,50 +1,20 @@
-# ThreadFlow
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-A full-stack Garment Manufacturing & Export Management System for Bangladesh-based RMG factories.
+# Run and deploy your AI Studio app
 
-## Overview
+This contains everything you need to run your app locally.
 
-ThreadFlow is an enterprise-style ERP platform designed to manage the garment export lifecycle from buyer orders and merchandising to production, quality control, inventory, payroll, and shipment tracking.
+View your app in AI Studio: https://ai.studio/apps/f2b5b6fe-f6c9-4835-9c8a-5b3b412df894
 
-## Core Modules
+## Run Locally
 
-- Buyer & Purchase Order Management
-- Style, BOM & Costing
-- Sample & Tech Pack Management
-- T&A & Production Planning
-- Cutting, Sewing & Finishing
-- Quality Control & AQL Inspection
-- Procurement & Inventory
-- Shipment & Export Documentation
-- HR, Attendance & Payroll
-- Reports & Analytics
-- External Buyer Portal
-- Role-Based Access Control
+**Prerequisites:**  Node.js
 
-## Tech Stack
 
-- React
-- TypeScript
-- Vite
-- Express.js
-- PostgreSQL
-- Prisma
-- Firebase Authentication
-- Tailwind CSS
-- Recharts
-- Zod
-- Firebase Storage
-- jsPDF / ExcelJS
-
-## Architecture
-
-```text
-React / Vite
-      ↓
-Express REST API
-      ↓
-Authentication & RBAC
-      ↓
-Prisma ORM
-      ↓
-PostgreSQL
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`

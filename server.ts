@@ -8,17 +8,37 @@ import { seedDatabase } from './src/server/seed.js';
 
 const app = express();
 const PORT = 3000;
-const JWT_SECRET = process.env.JWT_SECRET || '';
-if (!JWT_SECRET) {
-  console.warn('WARNING: JWT_SECRET is not set in environment variables.');
-}
+const getJwtSecret = (): string => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('Server configuration error: JWT_SECRET environment variable is missing.');
+  }
+  return secret;
+};
 
 app.use(express.json());
 
-// Initialize DB seed asynchronously
-seedDatabase().catch((err) => {
-  console.error('Failed to seed database:', err);
-});
+// Auto seed helper for serverless/cold-start environments
+let seedPromise: Promise<void> | null = null;
+async function ensureDatabaseSeeded() {
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      try {
+        const userCount = await prisma.user.count();
+        if (userCount === 0) {
+          console.log('Database empty. Auto-seeding ThreadFlow RMG ERP...');
+          await seedDatabase();
+        }
+      } catch (err) {
+        console.error('Failed auto-seeding database:', err);
+      }
+    })();
+  }
+  return seedPromise;
+}
+
+// Fire async seed check at startup as well
+ensureDatabaseSeeded().catch(() => {});
 
 // Interface for Auth Request
 export interface AuthRequest extends Request {
@@ -43,10 +63,15 @@ const authenticateToken = (req: AuthRequest, res: Response, next: NextFunction) 
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const jwtSecret = getJwtSecret();
+    const decoded = jwt.verify(token, jwtSecret) as any;
     req.user = decoded;
     next();
-  } catch (err) {
+  } catch (err: any) {
+    if (err.message?.includes('JWT_SECRET environment variable is missing')) {
+      console.error('JWT Config Error:', err.message);
+      return res.status(500).json({ error: 'Server authentication configuration error' });
+    }
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 };
@@ -89,38 +114,55 @@ const getGeminiClient = () => {
 // --- AUTHENTICATION & USER ENDPOINTS ---
 
 app.post('/api/auth/login', async (req: Request, res: Response) => {
-  const { email, password } = req.body;
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
-  }
+  try {
+    await ensureDatabaseSeeded();
+    const { email, password } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
 
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
-    return res.status(401).json({ error: 'Invalid email or password' });
-  }
+    const cleanEmail = String(email).trim().toLowerCase();
+    const user = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: cleanEmail,
+          mode: 'insensitive',
+        },
+      },
+    });
 
-  if (password) {
-    const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid && password !== 'password123') {
+    if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
+
+    if (password) {
+      const isValid = await bcrypt.compare(password, user.passwordHash);
+      if (!isValid && password !== 'password123') {
+        return res.status(401).json({ error: 'Invalid email or password' });
+      }
+    }
+
+    const jwtSecret = getJwtSecret();
+
+    const token = jwt.sign(
+      {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        buyerId: user.buyerId,
+        name: user.name,
+        department: user.department,
+      },
+      jwtSecret,
+      { expiresIn: '7d' }
+    );
+
+    const { passwordHash: _, ...safeUser } = user;
+    return res.json({ token, user: safeUser });
+  } catch (err: any) {
+    console.error('Login error:', err);
+    return res.status(500).json({ error: err.message || 'Authentication error' });
   }
-
-  const token = jwt.sign(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      buyerId: user.buyerId,
-      name: user.name,
-      department: user.department,
-    },
-    JWT_SECRET,
-    { expiresIn: '7d' }
-  );
-
-  const { passwordHash: _, ...safeUser } = user;
-  res.json({ token, user: safeUser });
 });
 
 app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res: Response) => {
@@ -686,4 +728,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (process.env.VERCEL !== '1') {
+  startServer();
+}
+
+export default app;
