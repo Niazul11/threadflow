@@ -1,0 +1,301 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String
+  buyerId      String?
+  department   String?
+  avatar       String?
+  createdAt    DateTime @default(now())
+}
+
+model Buyer {
+  id                String   @id @default(uuid())
+  name              String
+  code              String   @unique
+  country           String
+  contactEmail      String
+  contactPhone      String
+  address           String
+  activeOrdersCount Int      @default(0)
+  rating            Float    @default(5.0)
+  createdAt         DateTime @default(now())
+}
+
+model Style {
+  id                String   @id @default(uuid())
+  styleNumber       String   @unique
+  styleName         String
+  garmentType       String
+  category          String
+  smv               Float
+  fabricComposition String
+  buyerId           String
+  buyerName         String
+  image             String?
+  status            String   @default("Active")
+  createdAt         DateTime @default(now())
+}
+
+model Sample {
+  id             String   @id @default(uuid())
+  styleId        String
+  styleNumber    String
+  poNumber       String?
+  buyerName      String
+  sampleType     String
+  garmentSize    String
+  colorway       String
+  submissionDate String
+  status         String
+  version        Int      @default(1)
+  commentsJson   String   @default("[]")
+  approvalDate   String?
+  createdAt      DateTime @default(now())
+}
+
+model Order {
+  id                 String   @id @default(uuid())
+  poNumber           String   @unique
+  buyerId            String
+  buyerName          String
+  styleId            String
+  styleName          String
+  styleNumber        String
+  colorway           String
+  orderDate          String
+  shipDate           String
+  totalQuantity      Int
+  completedQuantity  Int      @default(0)
+  passedQcQuantity   Int      @default(0)
+  shippedQuantity    Int      @default(0)
+  unitPrice          Float
+  currency           String   @default("USD")
+  totalAmount        Float
+  status             String   @default("Pending")
+  delayRisk          String   @default("Low")
+  delayDaysEstimate  Int      @default(0)
+  portOfLoading      String   @default("Chattogram Sea Port")
+  destinationPort    String   @default("Rotterdam, Netherlands")
+  allocatedLineId    String?
+  createdAt          DateTime @default(now())
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  orderId   String
+  colorway  String
+  size      String
+  quantity  Int
+}
+
+model BomItem {
+  id             String @id @default(uuid())
+  styleId        String
+  itemName       String
+  category       String
+  itemCode       String
+  supplier       String
+  consumption    Float
+  unit           String
+  wastagePercent Float  @default(3.0)
+  unitCost       Float
+  currency       String @default("BDT")
+  status         String @default("In Stock")
+}
+
+model Costing {
+  id                  String @id @default(uuid())
+  styleId             String @unique
+  fabricCost          Float
+  trimCost            Float
+  cmCost              Float
+  washingCost         Float
+  commercialCost      Float
+  profitMarginPercent Float
+  fobPrice            Float
+  currency            String @default("USD")
+}
+
+model Procurement {
+  id               String @id @default(uuid())
+  poNumber         String
+  supplierName     String
+  itemCategory     String
+  itemName         String
+  orderedQty       Float
+  unit             String
+  totalCost        Float
+  currency         String @default("BDT")
+  expectedDelivery String
+  status           String @default("Pending")
+}
+
+model InventoryItem {
+  id            String  @id @default(uuid())
+  itemCode      String  @unique
+  name          String
+  category      String
+  fabricType    String?
+  color         String
+  currentStock  Float
+  minStockLevel Float
+  unit          String
+  location      String
+  unitValue     Float
+  currency      String  @default("BDT")
+}
+
+model ProductionLine {
+  id                       String @id @default(uuid())
+  lineCode                 String @unique
+  name                     String
+  lineManager              String
+  numberOfOperators        Int
+  targetEfficiencyPcs      Int
+  actualEfficiencyPcs      Int
+  lineEfficiencyPercentage Float
+  status                   String @default("Active")
+}
+
+model CuttingReport {
+  id               String @id @default(uuid())
+  date             String
+  poNumber         String
+  styleNumber      String
+  layNumber        Int
+  totalPlies       Int
+  cutQuantity      Int
+  rejectedQuantity Int
+  supervisor       String
+}
+
+model SewingEntry {
+  id                   String @id @default(uuid())
+  date                 String
+  lineCode             String
+  poNumber             String
+  styleNumber          String
+  hourlyOutputPcs      Int
+  totalDailyPcs        Int
+  targetPcs            Int
+  efficiencyPercentage Float
+  supervisor           String
+}
+
+model QcInspection {
+  id              String @id @default(uuid())
+  date            String
+  poNumber        String
+  lineCode        String
+  inspectionType  String
+  sampleSize      Int
+  totalDefects    Int
+  result          String
+  majorDefects    Int
+  minorDefects    Int
+  criticalDefects Int
+  inspector       String
+}
+
+model Shipment {
+  id                 String @id @default(uuid())
+  shipmentCode       String @unique
+  poNumber           String
+  buyerName          String
+  vesselName         String
+  containerNumber    String
+  portOfLoading      String
+  destinationPort    String
+  shippedQuantityPcs Int
+  etdDate            String
+  etaDate            String
+  status             String
+  invoiceValue       Float
+  currency           String @default("USD")
+}
+
+model Employee {
+  id          String  @id @default(uuid())
+  employeeId  String  @unique
+  name        String
+  designation String
+  department  String
+  joinDate    String
+  salary      Float
+  currency    String  @default("BDT")
+  status      String  @default("Active")
+  lineCode    String?
+  phone       String
+}
+
+model Attendance {
+  id            String @id @default(uuid())
+  date          String
+  employeeId    String
+  employeeName  String
+  department    String
+  status        String
+  checkIn       String
+  checkOut      String
+  overtimeHours Float  @default(0)
+}
+
+model Payroll {
+  id            String @id @default(uuid())
+  monthYear     String
+  employeeId    String
+  employeeName  String
+  department    String
+  basicSalary   Float
+  allowances    Float
+  overtimePay   Float
+  deductions    Float
+  netPay        Float
+  currency      String @default("BDT")
+  paymentStatus String @default("Paid")
+}
+
+model ComplianceRecord {
+  id            String @id @default(uuid())
+  auditName     String
+  auditType     String
+  auditorAgency String
+  auditDate     String
+  score         Float
+  status        String
+  expiryDate    String
+  findings      String
+}
+
+model AuditLog {
+  id         String @id @default(uuid())
+  timestamp  String
+  userName   String
+  userRole   String
+  action     String
+  entityType String
+  entityId   String
+  details    String
+}
+
+model TaEvent {
+  id                    String  @id @default(uuid())
+  orderId               String
+  poNumber              String
+  milestoneName         String
+  plannedDate           String
+  actualDate            String?
+  status                String
+  responsibleDepartment String
+}

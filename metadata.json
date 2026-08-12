@@ -1,0 +1,6 @@
+{
+  "name": "ThreadFlow",
+  "description": "Garment Manufacturing & Export Management System (GMS) for apparel exporters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
