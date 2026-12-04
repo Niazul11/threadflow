@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "react-example",
+      "name": "threadflow",
       "dependencies": {
         "@electric-sql/pglite": "^0.5.4",
         "@google/genai": "^2.4.0",
