@@ -1,92 +1,94 @@
+<div align="center">
+
 # ThreadFlow
 
-A web app for a garment factory to track buyer orders from the purchase order to shipment.
+**Garment order tracking, from booking to shipment**
 
-**Live demo:** https://threadflow-five.vercel.app
-Sign in with `admin@threadflow.com` / `password123` (more demo accounts are listed on the login page).
+A web app for a garment export factory. Merchandisers book buyer orders, the production team records daily sewing output and quality checks, and everyone can see each order's stage and which orders are running late.
 
-![Dashboard](docs/dashboard.png)
+[![Live demo](https://img.shields.io/badge/Live_demo-Open_app-0B6E64?style=for-the-badge&logo=vercel&logoColor=white&labelColor=555555)](https://threadflow-five.vercel.app)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Md._Niazul_Islam_Naim-0D2F2C?style=for-the-badge&labelColor=555555)](https://niazulnaimportfolio.vercel.app)
 
-## What it does
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-plain_SQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-hosting-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
-| Module | What you can do |
+</div>
+
+---
+
+<p align="center">
+  <img src="docs/dashboard.png" alt="Dashboard in light mode with pieces ordered, sewn, passed QC and shipped" width="49%">
+  <img src="docs/dashboard-dark.png" alt="Dashboard in dark mode with late orders" width="49%">
+</p>
+<p align="center">
+  <img src="docs/order-details.png" alt="Order page with progress lines for sewing, quality check and shipment" width="80%">
+</p>
+
+## Try it
+
+Open the [live demo](https://threadflow-five.vercel.app) and choose a role on the sign-in page. All three demo accounts use the password `password123`.
+
+| Role | Email | Can do |
+|---|---|---|
+| Admin | `admin@threadflow.com` | Everything |
+| Merchandiser | `merchandiser@threadflow.com` | Add buyers, create orders, record shipments |
+| Production | `supervisor@threadflow.com` | Record sewing output and quality checks |
+
+Every signed-in user can see every page. The server checks the role before any change is saved.
+
+## Features
+
+| | |
 |---|---|
-| **Dashboard** | See open orders, their value, production progress, orders shipping in the next 30 days, and late orders |
-| **Buyers** | Add and edit the brands that place orders |
-| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date) and follow its progress |
-| **Production** | Record daily output from a sewing line against an order; efficiency = produced / target |
-| **Quality check** | Record a final inspection; a batch passes when 2.5% or fewer pieces are defective |
-| **Shipment** | From the order page, ship pieces that have passed QC |
+| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, orders by stage, late orders and shipments due in the next 30 days. |
+| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage and search by PO, buyer or style. |
+| **Order page** | All order details, progress lines for sewing, quality check and shipment, and the history of output and inspections. |
+| **Production** | Record a day's output from a sewing line. Efficiency is produced pieces divided by the target. |
+| **Quality check** | Record a final inspection. A batch passes when 2.5% or fewer of the checked pieces are defective. |
+| **Shipment** | Ship pieces that have passed QC. The server never lets shipped pieces exceed passed pieces. |
+| **Display settings** | Light, dark or device theme, three text sizes, high contrast and reduce motion. Saved on the device. |
+| **Keyboard friendly** | Skip link, visible focus, dialogs that keep focus inside and close with Esc, and a link for every page and order. |
 
-An order moves through these stages, worked out from its quantities:
+## How an order moves
 
-`Pending → In production → Ready to ship → Partly shipped → Shipped`
+The stage is never stored. It is worked out from the quantities every time, so it cannot get out of sync (`server/orders.ts`):
 
-An order is marked **Late** when its ship date has passed and it is not fully shipped.
-
-**Usability and accessibility:** every page and order has its own link (the back button works), light and dark themes, three text sizes, a high-contrast mode and a reduce-motion option, all saved on the device. The app works with a keyboard alone: skip link, visible focus, and dialogs that keep focus inside and close with Esc.
-
-![Order details](docs/order-details.png)
-
-## Roles
-
-| Role | Can do |
+| Stage | When |
 |---|---|
-| Admin | Everything |
-| Merchandiser | Manage buyers, create orders, record shipments |
-| Production | Record production output and quality checks |
+| Pending | Nothing sewn yet |
+| In production | Some pieces sewn |
+| Ready to ship | Passed QC ≥ ordered |
+| Partly shipped | Some pieces shipped |
+| Shipped | Shipped ≥ ordered |
 
-Every page is visible to every signed-in user; the server checks the role before any change is saved.
+An order is **Late** when its ship date has passed and it is not fully shipped.
+
+The server also checks the numbers before saving:
+
+- sewing output cannot be more than the pieces still left to sew;
+- a quality check cannot cover more pieces than are waiting for QC;
+- a shipment cannot be more than the pieces that passed QC and are not yet shipped.
 
 ## Tech stack
 
-- **Frontend:** React, TypeScript, Tailwind CSS, Vite
-- **Backend:** Node.js, Express, REST API
-- **Database:** PostgreSQL (with the `pg` library and plain SQL)
-- **Auth:** passwords hashed with bcrypt, JSON Web Tokens for sessions
-- **Hosting:** Vercel (the API runs as a serverless function)
-
-## How it is organised
-
-```
-api/index.ts            Vercel entry point for /api requests
-server/
-  app.ts                Express app and route list
-  auth.ts               Login, token check and role check
-  db.ts                 PostgreSQL connection
-  orders.ts             Order stage and late logic
-  routes/               buyers, orders, production + quality, dashboard
-  setup.ts              Creates tables and demo data
-  dev.ts                Local development server
-src/
-  App.tsx               Login state and page switching
-  api.ts                fetch helper that sends the token
-  lib/router.ts         Links for each page (#/orders/123)
-  lib/display.tsx       Theme, text size, contrast and motion settings
-  pages/                One file per page
-  components/           Sidebar layout and shared UI parts
-```
-
-A request flows like this: a page calls `api('/orders')` → Express checks the token in `auth.ts` → the route runs a SQL query → JSON goes back to the page.
-
-## Run it locally
-
-You need Node.js 20+ and a PostgreSQL database.
-
-```bash
-npm install
-cp .env.example .env        # then set DATABASE_URL and JWT_SECRET
-npm run db:setup            # creates the tables and demo data
-npm run dev                 # http://localhost:3000
-```
+| Layer | Used |
+|---|---|
+| Front end | React 19, TypeScript, Tailwind CSS 4, Vite |
+| Back end | Node.js, Express 5 REST API |
+| Database | PostgreSQL, `pg` driver with plain parameterised SQL |
+| Auth | Passwords hashed with bcryptjs, sessions with JSON Web Tokens, a role check on every change |
+| Hosting | Vercel (React build plus the API as a serverless function) |
 
 ## API
 
 | Method | Path | Who |
 |---|---|---|
 | POST | `/api/auth/login` | anyone |
-| GET | `/api/auth/me` | signed in |
-| GET | `/api/dashboard` | signed in |
+| GET | `/api/auth/me`, `/api/dashboard` | signed in |
 | GET / POST | `/api/buyers` | read: signed in, add: merchandiser |
 | PUT | `/api/buyers/:id` | merchandiser |
 | GET / POST | `/api/orders` | read: signed in, create: merchandiser |
@@ -96,4 +98,44 @@ npm run dev                 # http://localhost:3000
 | GET / POST | `/api/production/output` | read: signed in, add: production |
 | GET / POST | `/api/production/quality` | read: signed in, add: production |
 
-All demo companies, people and orders are made up.
+## Project structure
+
+```
+.
+├── api/index.ts            # Vercel entry point, runs the Express app
+├── server/
+│   ├── app.ts              # routes and error handler
+│   ├── auth.ts             # login, token check, role check
+│   ├── db.ts               # PostgreSQL connection
+│   ├── orders.ts           # stage and late logic
+│   ├── setup.ts            # creates tables and demo data
+│   └── routes/             # buyers, orders, production + quality, dashboard
+└── src/
+    ├── App.tsx             # sign-in state and pages
+    ├── api.ts              # fetch helper that sends the token
+    ├── lib/                # router, display settings, toast messages
+    ├── pages/              # Dashboard, Orders, Order page, Buyers, Production, Quality
+    └── components/         # sidebar layout and shared UI
+```
+
+A request flows like this: a page calls `api('/orders')`, Express checks the token in `auth.ts`, the route runs a SQL query, and JSON goes back to the page.
+
+## Run locally
+
+You need Node.js 20+ and a PostgreSQL database.
+
+```bash
+npm install
+cp .env.example .env        # set DATABASE_URL and JWT_SECRET
+npm run db:setup            # creates the tables and demo data
+npm run dev                 # http://localhost:3000
+```
+
+## Author
+
+**Md. Niazul Islam Naim**, Computer Science and Engineering, Daffodil International University
+[Portfolio](https://niazulnaimportfolio.vercel.app) · [GitHub](https://github.com/Niazul11) · [LinkedIn](https://www.linkedin.com/in/niazulnaim)
+
+## License
+
+[MIT](LICENSE). All demo companies, people and orders are made up.
