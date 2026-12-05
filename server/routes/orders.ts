@@ -1,0 +1,94 @@
+import { Router } from 'express';
+import { randomUUID } from 'crypto';
+import { query, queryOne } from '../db.js';
+import { allow, AuthRequest } from '../auth.js';
+import { ORDER_COLUMNS, OrderRow, stageOf, withStage } from '../orders.js';
+
+export const ordersRouter = Router();
+
+ordersRouter.get('/', async (_req, res) => {
+  const orders = await query<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" ORDER BY "shipDate"`);
+  res.json(orders.map(withStage));
+});
+
+ordersRouter.get('/:id', async (req, res) => {
+  const order = await queryOne<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" WHERE "id" = $1`, [req.params.id]);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+
+  const production = await query(
+    `SELECT "id", "date", "lineCode", "totalDailyPcs" AS "producedPcs", "targetPcs", "supervisor"
+     FROM "SewingEntry" WHERE "poNumber" = $1 ORDER BY "date" DESC`,
+    [order.poNumber],
+  );
+  const quality = await query(
+    `SELECT "id", "date", "sampleSize" AS "checkedPcs", "totalDefects" AS "defectivePcs", "result", "inspector"
+     FROM "QcInspection" WHERE "poNumber" = $1 ORDER BY "date" DESC`,
+    [order.poNumber],
+  );
+  res.json({ ...withStage(order), production, quality });
+});
+
+ordersRouter.post('/', allow('merchandiser'), async (req, res) => {
+  const body = req.body ?? {};
+  const poNumber = String(body.poNumber ?? '').trim().toUpperCase();
+  const styleNumber = String(body.styleNumber ?? '').trim().toUpperCase();
+  const styleName = String(body.styleName ?? '').trim();
+  const colorway = String(body.colorway ?? '').trim();
+  const orderDate = String(body.orderDate ?? '');
+  const shipDate = String(body.shipDate ?? '');
+  const totalQuantity = Math.round(Number(body.totalQuantity));
+  const unitPrice = Number(body.unitPrice);
+
+  if (!poNumber || !styleNumber || !styleName) return res.status(400).json({ error: 'PO number and style are required' });
+  if (!isDate(orderDate) || !isDate(shipDate)) return res.status(400).json({ error: 'Order date and ship date are required' });
+  if (shipDate < orderDate) return res.status(400).json({ error: 'Ship date cannot be before the order date' });
+  if (!(totalQuantity > 0)) return res.status(400).json({ error: 'Quantity must be more than 0' });
+  if (!(unitPrice > 0)) return res.status(400).json({ error: 'Unit price must be more than 0' });
+
+  const buyer = await queryOne('SELECT "id", "name" FROM "Buyer" WHERE "id" = $1', [body.buyerId]);
+  if (!buyer) return res.status(400).json({ error: 'Please choose a buyer' });
+
+  const taken = await queryOne('SELECT 1 FROM "Order" WHERE "poNumber" = $1', [poNumber]);
+  if (taken) return res.status(400).json({ error: 'This PO number already exists' });
+
+  const totalAmount = Math.round(totalQuantity * unitPrice * 100) / 100;
+  const [order] = await query<OrderRow>(
+    `INSERT INTO "Order" ("id", "poNumber", "buyerId", "buyerName", "styleId", "styleNumber", "styleName", "colorway",
+       "orderDate", "shipDate", "totalQuantity", "unitPrice", "currency", "totalAmount", "status")
+     VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11, 'USD', $12, 'Pending')
+     RETURNING ${ORDER_COLUMNS}`,
+    [randomUUID(), poNumber, buyer.id, buyer.name, styleNumber, styleName, colorway, orderDate, shipDate,
+      totalQuantity, unitPrice, totalAmount],
+  );
+  res.status(201).json(withStage(order));
+});
+
+// Records a shipment: adds to the shipped quantity (only pieces that passed QC can be shipped).
+ordersRouter.post('/:id/ship', allow('merchandiser'), async (req: AuthRequest, res) => {
+  const quantity = Math.round(Number(req.body?.quantity));
+  const order = await queryOne<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" WHERE "id" = $1`, [req.params.id]);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+
+  const available = order.passedQcQuantity - order.shippedQuantity;
+  if (!(quantity > 0)) return res.status(400).json({ error: 'Quantity must be more than 0' });
+  if (quantity > available) {
+    return res.status(400).json({ error: `Only ${available} QC-passed pieces are ready to ship` });
+  }
+
+  const updated = { ...order, shippedQuantity: order.shippedQuantity + quantity };
+  await saveProgress(updated);
+  res.json(withStage(updated));
+});
+
+// Saves the quantities and keeps the stored status in step with them.
+export async function saveProgress(o: OrderRow) {
+  await query(
+    `UPDATE "Order" SET "completedQuantity" = $2, "passedQcQuantity" = $3, "shippedQuantity" = $4, "status" = $5
+     WHERE "id" = $1`,
+    [o.id, o.completedQuantity, o.passedQcQuantity, o.shippedQuantity, stageOf(o)],
+  );
+}
+
+export function isDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}

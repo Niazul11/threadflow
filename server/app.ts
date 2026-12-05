@@ -1,0 +1,35 @@
+import express, { NextFunction, Request, Response } from 'express';
+import { query } from './db.js';
+import { authRouter, requireLogin } from './auth.js';
+import { buyersRouter } from './routes/buyers.js';
+import { ordersRouter } from './routes/orders.js';
+import { productionRouter } from './routes/production.js';
+import { dashboardRouter } from './routes/dashboard.js';
+
+const app = express();
+app.use(express.json());
+
+// Quick check that the server and database are up.
+app.get('/api/health', async (_req, res) => {
+  await query('SELECT 1');
+  res.json({ ok: true });
+});
+
+app.use('/api/auth', authRouter);
+
+// Everything below needs a signed-in user.
+app.use('/api', requireLogin);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api/buyers', buyersRouter);
+app.use('/api/orders', ordersRouter);
+app.use('/api/production', productionRouter);
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+// Unexpected errors: log them and send a short message.
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong on the server' });
+});
+
+export default app;

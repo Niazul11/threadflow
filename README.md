@@ -1,545 +1,95 @@
-# 🧵 ThreadFlow
+# ThreadFlow
 
-### Garment Manufacturing & Export Management System
+A web app for a garment factory to track buyer orders from the purchase order to shipment.
 
-<p align="left">
-  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
-  <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
-  <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
-</p>
+**Live demo:** https://threadflow-five.vercel.app
+Sign in with `admin@threadflow.com` / `password123` (more demo accounts are listed on the login page).
 
-> A full-stack ERP-style platform for managing garment manufacturing, production, quality, inventory, HR, and export operations — designed around real-world Bangladesh RMG workflows.
+![Dashboard](docs/dashboard.png)
 
-🚀 **LIVE DEMO:** [ThreadFlow on Vercel](https://threadflow-git-main-niazul.vercel.app)
+## What it does
 
----
+| Module | What you can do |
+|---|---|
+| **Dashboard** | See open orders, their value, production progress, orders shipping in the next 30 days, and late orders |
+| **Buyers** | Add and edit the brands that place orders |
+| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date) and follow its progress |
+| **Production** | Record daily output from a sewing line against an order; efficiency = produced / target |
+| **Quality check** | Record a final inspection; a batch passes when 2.5% or fewer pieces are defective |
+| **Shipment** | From the order page, ship pieces that have passed QC |
 
-## 📌 Overview
+An order moves through these stages, worked out from its quantities:
 
-**ThreadFlow** is a full-stack garment manufacturing and export management system that brings multiple factory operations into a single centralized platform.
+`Pending → In production → Ready to ship → Partly shipped → Shipped`
 
-It connects the operational journey from **buyer order intake → merchandising → procurement → production → quality control → inventory → shipment** while providing role-based access for different departments.
+An order is marked **Late** when its ship date has passed and it is not fully shipped.
 
-The system is designed to model realistic workflows commonly found in Bangladesh's export-oriented **Ready-Made Garments (RMG)** industry.
+![Order details](docs/order-details.png)
 
-### Core Operational Areas
+## Roles
 
-- 🧾 Merchandising & Commercial
-- 📦 Purchase Orders
-- 💰 Costing & FOB Pricing
-- 🧵 Style & BOM Management
-- 🛒 Procurement
-- 🏭 Production
-- 📊 Production Planning
-- 🔍 Quality Control
-- 📋 Inventory & Stores
-- 👥 HR & Payroll
-- 🚢 Shipment & Export
-- 🌐 External Buyer Portal
+| Role | Can do |
+|---|---|
+| Admin | Everything |
+| Merchandiser | Manage buyers, create orders, record shipments |
+| Production | Record production output and quality checks |
 
----
+Every page is visible to every signed-in user; the server checks the role before any change is saved.
 
-## 🔄 Core Manufacturing Workflow
+## Tech stack
 
-```text
-Buyer
-  │
-  ▼
-Purchase Order
-  │
-  ▼
-Style / BOM / Costing
-  │
-  ▼
-Sample & Tech Pack
-  │
-  ▼
-Procurement
-  │
-  ▼
-Inventory
-  │
-  ▼
-Production Planning
-  │
-  ▼
-Cutting
-  │
-  ▼
-Sewing
-  │
-  ▼
-Finishing
-  │
-  ▼
-Quality Control
-  │
-  ▼
-Packing
-  │
-  ▼
-Shipment
-````
+- **Frontend:** React, TypeScript, Tailwind CSS, Vite
+- **Backend:** Node.js, Express, REST API
+- **Database:** PostgreSQL (with the `pg` library and plain SQL)
+- **Auth:** passwords hashed with bcrypt, JSON Web Tokens for sessions
+- **Hosting:** Vercel (the API runs as a serverless function)
 
-ThreadFlow follows this workflow as a connected operational pipeline rather than treating each department as an isolated module.
+## How it is organised
 
----
-
-# ✨ Features
-
-## 🧾 Commercial & Merchandising
-
-* Buyer management
-* Purchase order management
-* Size × color quantity matrix
-* Style management
-* BOM management
-* Sample tracking
-* Tech pack versioning
-* Garment costing
-* FOB pricing
-* Approval workflows
-* Order status tracking
-
----
-
-## 🏭 Production Management
-
-* Time & Action (T&A) planning
-* Production line allocation
-* Capacity planning
-* Cutting reports
-* Daily sewing production entry
-* Finishing & packing tracking
-* Planned vs. actual production
-* Line efficiency monitoring
-* Production progress tracking
-
----
-
-## 🔍 Quality Control
-
-* Inline QC inspection
-* Final inspection
-* AQL-based inspection
-* Defect recording
-* Rework tracking
-* Rejection tracking
-* Root-cause analysis
-* Quality performance analytics
-
----
-
-## 📦 Supply Chain & Inventory
-
-* Supplier management
-* Procurement management
-* Goods receiving
-* Fabric inventory
-* Trims inventory
-* Fabric lot / roll tracking
-* Inventory transactions
-* Stock movement tracking
-* Low-stock alerts
-* Inventory status monitoring
-
----
-
-## 🚢 Shipment & Export
-
-* Shipment booking
-* Container tracking
-* Vessel tracking
-* Air Waybill references
-* Packing list management
-* Commercial invoice references
-* Ex-factory tracking
-* Shipment status
-* Shipment performance monitoring
-
----
-
-## 👥 HR & Payroll
-
-* Employee management
-* Department assignment
-* Production line assignment
-* Attendance management
-* Overtime tracking
-* Incentive management
-* Payroll processing
-* Employee records
-
----
-
-## 🌐 Buyer Portal
-
-ThreadFlow also provides a restricted external buyer experience.
-
-Buyers can access only information associated with their organization.
-
-### Buyer capabilities
-
-* Buyer-specific order visibility
-* Sample approval tracking
-* Shipment tracking
-* Order status visibility
-* Restricted external access
-* Server-side tenant/data isolation
-
----
-
-# 👤 User Roles
-
-| Role                          | Responsibility                            |
-| ----------------------------- | ----------------------------------------- |
-| **Super Admin**               | Full system administration                |
-| **Merchandiser**              | Buyers, orders, styles, samples & costing |
-| **Production Planner**        | T&A, capacity & production planning       |
-| **Line Supervisor**           | Floor-level production entry              |
-| **QC Inspector**              | Inspection, defects & rework              |
-| **Store / Inventory Officer** | Procurement & stock operations            |
-| **HR & Payroll Officer**      | Employees, attendance & payroll           |
-| **Finance Officer**           | Costing & financial operations            |
-| **External Buyer**            | Restricted buyer portal access            |
-
----
-
-# 🏗️ System Architecture
-
-```text
-┌─────────────────────────────────┐
-│       React + TypeScript        │
-│              Vite               │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│         Express REST API        │
-│         Auth + RBAC + API       │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│            Prisma ORM           │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│       PostgreSQL / Neon         │
-└─────────────────────────────────┘
+```
+api/index.ts            Vercel entry point for /api requests
+server/
+  app.ts                Express app and route list
+  auth.ts               Login, token check and role check
+  db.ts                 PostgreSQL connection
+  orders.ts             Order stage and late logic
+  routes/               buyers, orders, production + quality, dashboard
+  setup.ts              Creates tables and demo data
+  dev.ts                Local development server
+src/
+  App.tsx               Login state and page switching
+  api.ts                fetch helper that sends the token
+  pages/                One file per page
+  components/           Layout and small UI parts
 ```
 
-The application follows a layered architecture where the React client communicates with the Express API, while Prisma manages relational database access to PostgreSQL.
+A request flows like this: a page calls `api('/orders')` → Express checks the token in `auth.ts` → the route runs a SQL query → JSON goes back to the page.
 
----
+## Run it locally
 
-# 🛠️ Tech Stack
-
-| Category               | Technology         |
-| ---------------------- | ------------------ |
-| **Frontend**           | React + TypeScript |
-| **Build Tool**         | Vite               |
-| **Styling**            | Tailwind CSS       |
-| **Backend**            | Node.js + Express  |
-| **API Architecture**   | REST               |
-| **Database**           | PostgreSQL         |
-| **Database Hosting**   | Neon PostgreSQL    |
-| **ORM**                | Prisma             |
-| **Authentication**     | JWT                |
-| **Validation**         | Zod                |
-| **Charts & Analytics** | Recharts           |
-| **File Storage**       | Firebase Storage   |
-| **Reports**            | jsPDF + ExcelJS    |
-| **Version Control**    | Git + GitHub       |
-| **Deployment**         | Vercel             |
-
----
-
-# 🔐 Security
-
-Security is handled primarily at the server/API layer rather than relying only on frontend restrictions.
-
-ThreadFlow implements:
-
-* 🔑 Server-side authentication
-* 🛡️ Server-side Role-Based Access Control (RBAC)
-* 🔒 Protected API endpoints
-* 👤 Buyer-specific data isolation
-* ✅ Server-side input validation
-* 🌱 Environment-based secrets
-* 📝 Audit logging
-* 🚫 Restricted internal modules
-
-Sensitive credentials are intentionally excluded from the source repository.
-
-```text
-DATABASE_URL
-JWT_SECRET
-GEMINI_API_KEY
-API Keys
-Private Service Credentials
-```
-
-Environment files such as `.env` and `.env.local` should never be committed to Git.
-
----
-
-# 🗃️ Data Model
-
-The application is built around relational entities representing the major manufacturing and export processes.
-
-```text
-User
-Buyer
-Order
-OrderItem
-Style
-BomItem
-Sample
-Costing
-Supplier
-Procurement
-InventoryItem
-ProductionLine
-TACalendar
-CuttingReport
-SewingEntry
-QcInspection
-Shipment
-Employee
-Attendance
-Payroll
-ComplianceRecord
-AuditLog
-```
-
-**PostgreSQL** acts as the runtime source of truth, while **Prisma ORM** provides structured relational data access.
-
----
-
-# 🇧🇩 Bangladesh RMG Context
-
-ThreadFlow is specifically modeled around an export-oriented **Bangladesh Ready-Made Garments (RMG)** environment.
-
-The system supports workflows involving:
-
-* Knit garments
-* Woven garments
-* Merchandising
-* Time & Action (T&A)
-* Sewing-line management
-* Fabric & trims
-* Factory stores
-* Production planning
-* Quality control
-* HR & payroll
-* Export operations
-* Chattogram shipment workflows
-
-### Currency Support
-
-Internal factory financial values primarily use:
-
-**BDT (৳)**
-
-Export-related transactions can support international currencies such as:
-
-* USD ($)
-* EUR (€)
-* GBP (£)
-
----
-
-# 📊 Management Dashboard
-
-The management dashboard provides a centralized operational view of factory performance.
-
-### Key KPIs
-
-* 📦 Active orders
-* 🏭 Production output
-* ⚙️ Line efficiency
-* 🚢 On-time shipment performance
-* 🔍 QC defect rate
-* 📉 Inventory alerts
-* 📅 T&A milestones
-* 🚢 Shipment status
-* ⚠️ Orders at risk
-
-Dashboard metrics are derived from application data rather than static presentation values.
-
----
-
-# 📁 Project Structure
-
-```text
-threadflow/
-├── assets/
-├── prisma/
-├── src/
-├── .env.example
-├── .gitignore
-├── index.html
-├── package.json
-├── README.md
-├── server.ts
-├── tsconfig.json
-└── vite.config.ts
-```
-
----
-
-# 🚀 Getting Started
-
-## Prerequisites
-
-Make sure the following are installed:
-
-* Node.js
-* Git
-* PostgreSQL-compatible database
-
----
-
-## 1. Clone the Repository
+You need Node.js 20+ and a PostgreSQL database.
 
 ```bash
-git clone https://github.com/Niazul11/ThreadFlow.git
-cd ThreadFlow
 npm install
+cp .env.example .env        # then set DATABASE_URL and JWT_SECRET
+npm run db:setup            # creates the tables and demo data
+npm run dev                 # http://localhost:3000
 ```
 
----
+## API
 
-## 2. Configure Environment Variables
+| Method | Path | Who |
+|---|---|---|
+| POST | `/api/auth/login` | anyone |
+| GET | `/api/auth/me` | signed in |
+| GET | `/api/dashboard` | signed in |
+| GET / POST | `/api/buyers` | read: signed in, add: merchandiser |
+| PUT | `/api/buyers/:id` | merchandiser |
+| GET / POST | `/api/orders` | read: signed in, create: merchandiser |
+| GET | `/api/orders/:id` | signed in |
+| POST | `/api/orders/:id/ship` | merchandiser |
+| GET | `/api/production/lines` | signed in |
+| GET / POST | `/api/production/output` | read: signed in, add: production |
+| GET / POST | `/api/production/quality` | read: signed in, add: production |
 
-Create a `.env` file based on `.env.example`.
-
-```env
-DATABASE_URL=
-JWT_SECRET=
-GEMINI_API_KEY=
-APP_URL=
-```
-
-> ⚠️ Never commit `.env` or `.env.local` to the repository.
-
----
-
-## 3. Setup the Database
-
-Generate the Prisma client and apply the database schema:
-
-```bash
-npx prisma generate
-npx prisma migrate dev
-npx prisma db seed
-```
-
----
-
-## 4. Start Development Server
-
-```bash
-npm run dev
-```
-
----
-
-## 5. Build for Production
-
-```bash
-npm run build
-```
-
----
-
-# 🧪 Verification & Testing
-
-The application has been tested against the configured **Neon PostgreSQL** database.
-
-### Verified Areas
-
-* ✅ PostgreSQL connectivity
-* ✅ Prisma database access
-* ✅ Persistent CRUD operations
-* ✅ Authentication
-* ✅ Server-side RBAC
-* ✅ Buyer data isolation
-* ✅ Buyer management
-* ✅ Purchase orders
-* ✅ Styles & BOM
-* ✅ Production workflows
-* ✅ Quality control
-* ✅ Inventory
-* ✅ Shipment management
-* ✅ HR & Payroll
-* ✅ TypeScript checks
-* ✅ Production build
-
-A real database **write → read persistence test** was also performed against PostgreSQL to verify that application data persists beyond the frontend session.
-
----
-
-# 🌐 Live Demo
-
-### 🚀 Production Application
-
-**ThreadFlow is deployed on Vercel:**
-
-[Open ThreadFlow — Production App](https://threadflow-git-main-niazul.vercel.app?utm_source=chatgpt.com)
-
-```text
-https://threadflow-git-main-niazul.vercel.app
-```
-
-> The production deployment connects to the application's configured backend and PostgreSQL environment.
-
----
-
-# ⚠️ Disclaimer
-
-ThreadFlow is a **portfolio/academic software project** created to model realistic garment manufacturing and export workflows.
-
-It is **not**:
-
-* An official ERP product
-* A certified compliance platform
-* An official customs system
-* A production system operated by a real garment manufacturer
-* Affiliated with any real buyer, factory, or organization
-
-All demo companies, users, orders, employees, and operational records are fictional.
-
----
-
-# 👨‍💻 Author
-
-## Md. Niazul Islam Naim
-
-**Computer Science & Engineering**
-Bangladesh
-
-### 🔗 Connect
-
-* 🐙 **GitHub:** [Niazul11](https://github.com/Niazul11?utm_source=chatgpt.com)
-* 🚀 **Live Application:** [ThreadFlow on Vercel](https://threadflow-git-main-niazul.vercel.app?utm_source=chatgpt.com)
-
----
-
-<p align="center">
-
-### 🧵 ThreadFlow
-
-**From Order to Shipment — One Connected Workflow.**
-
-Built to model the operational reality of modern garment manufacturing.
-
-</p>
-```
+All demo companies, people and orders are made up.

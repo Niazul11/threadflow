@@ -1,32 +1,16 @@
 @import "tailwindcss";
 
-@variant dark (&:where(.dark, .dark *));
-
-@layer base {
-  html {
-    color-scheme: dark;
-  }
-  body {
-    @apply bg-slate-950 text-slate-100 antialiased;
-    background-color: #0b1329;
-  }
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Custom smooth scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+table th,
+table td {
+  padding-right: 1rem;
+  white-space: nowrap;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(51, 65, 85, 0.5);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(71, 85, 105, 0.7);
+table th:last-child,
+table td:last-child {
+  padding-right: 0;
 }
