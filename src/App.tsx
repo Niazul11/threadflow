@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, session } from './api';
 import type { User } from './types';
-import Layout, { Page } from './components/Layout';
+import { useRoute } from './lib/router';
+import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Orders from './pages/Orders';
@@ -11,12 +12,9 @@ import Production from './pages/Production';
 import Quality from './pages/Quality';
 
 export default function App() {
+  const route = useRoute();
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(!!session.token());
-  const [page, setPage] = useState<Page>('dashboard');
-  const [openOrderId, setOpenOrderId] = useState<string | null>(null);
-  // Changing this key reloads the current page after an order is updated.
-  const [refreshKey, setRefreshKey] = useState(0);
 
   // If a token is saved from an earlier visit, check it is still valid.
   useEffect(() => {
@@ -33,29 +31,15 @@ export default function App() {
   function signOut() {
     session.clear();
     setUser(null);
-    setPage('dashboard');
   }
 
   return (
-    <Layout user={user} page={page} onNavigate={setPage} onSignOut={signOut}>
-      <div key={`${page}-${refreshKey}`}>
-        {page === 'dashboard' && <Dashboard onOpenOrder={setOpenOrderId} />}
-        {page === 'orders' && <Orders user={user} onOpenOrder={setOpenOrderId} />}
-        {page === 'buyers' && <Buyers user={user} />}
-        {page === 'production' && <Production user={user} />}
-        {page === 'quality' && <Quality user={user} />}
-      </div>
-
-      {openOrderId && (
-        <OrderDetails
-          id={openOrderId}
-          user={user}
-          onClose={() => {
-            setOpenOrderId(null);
-            setRefreshKey((k) => k + 1);
-          }}
-        />
-      )}
+    <Layout user={user} page={route.page} onSignOut={signOut}>
+      {route.page === 'dashboard' && <Dashboard />}
+      {route.page === 'orders' && (route.orderId ? <OrderDetails key={route.orderId} id={route.orderId} user={user} /> : <Orders user={user} />)}
+      {route.page === 'buyers' && <Buyers user={user} />}
+      {route.page === 'production' && <Production user={user} />}
+      {route.page === 'quality' && <Quality user={user} />}
     </Layout>
   );
 }

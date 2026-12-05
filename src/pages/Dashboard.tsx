@@ -1,85 +1,125 @@
+import { AlertTriangle, CalendarClock } from 'lucide-react';
 import { useLoad } from '../useLoad';
-import type { Dashboard as DashboardData, Order } from '../types';
+import type { Dashboard as DashboardData, Order, Stage } from '../types';
 import { formatDate, formatMoney, formatNumber, percent } from '../format';
-import { Card, Empty, ErrorText, PageHeader, Progress, StageBadge } from '../components/ui';
+import { links } from '../lib/router';
+import { Card, Empty, ErrorText, Loading, PageHeader, StageBadge } from '../components/ui';
 
-export default function Dashboard({ onOpenOrder }: { onOpenOrder: (id: string) => void }) {
+const STAGE_COLOR: Record<Stage, string> = {
+  Pending: 'var(--tf-line)',
+  'In production': 'var(--tf-warn)',
+  'Ready to ship': 'var(--tf-brand)',
+  'Partly shipped': 'var(--tf-ship)',
+  Shipped: 'var(--tf-ok)',
+};
+
+export default function Dashboard() {
   const { data, error } = useLoad<DashboardData>('/dashboard');
-
-  if (error) return <ErrorText message={error} />;
-  if (!data) return <p className="text-slate-500">Loading...</p>;
-
-  const totalOrders = data.stages.reduce((n, s) => n + s.count, 0);
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Overview of open orders" />
-
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Open orders" value={formatNumber(data.openOrders)} />
-        <Stat label="Open order value" value={formatMoney(data.openValue)} />
-        <Stat
-          label="Pieces produced"
-          value={`${percent(data.piecesProduced, data.piecesOrdered)}%`}
-          note={`${formatNumber(data.piecesProduced)} of ${formatNumber(data.piecesOrdered)}`}
-        />
-        <Stat label="Late orders" value={formatNumber(data.lateOrders.length)} warn={data.lateOrders.length > 0} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Orders by stage">
-          <div className="space-y-3">
-            {data.stages.map((s) => (
-              <div key={s.stage}>
-                <div className="mb-1 flex justify-between text-sm">
-                  <span className="text-slate-700">{s.stage}</span>
-                  <span className="font-medium text-slate-900">{s.count}</span>
-                </div>
-                <Progress value={percent(s.count, totalOrders)} />
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card title="Shipping in the next 30 days">
-          <OrderList orders={data.upcoming} empty="No shipments due in the next 30 days." onOpen={onOpenOrder} />
-        </Card>
-
-        {data.lateOrders.length > 0 && (
-          <Card title="Late orders">
-            <OrderList orders={data.lateOrders} empty="" onOpen={onOpenOrder} />
-          </Card>
-        )}
-      </div>
+      <PageHeader title="Dashboard" subtitle={`${today}. Figures cover orders that are not fully shipped yet.`} />
+      <ErrorText message={error} />
+      {!data ? <Loading rows={6} /> : <Content data={data} />}
     </>
   );
 }
 
-function Stat({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) {
+function Content({ data }: { data: DashboardData }) {
+  const total = data.stages.reduce((n, s) => n + s.count, 0);
+  const steps = [
+    { label: 'Ordered', value: data.piecesOrdered, color: 'var(--tf-muted)' },
+    { label: 'Sewn', value: data.piecesProduced, color: 'var(--tf-warn)' },
+    { label: 'Passed QC', value: data.piecesPassedQc, color: 'var(--tf-brand)' },
+    { label: 'Shipped', value: data.piecesShipped, color: 'var(--tf-ok)' },
+  ];
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className={`mt-1 text-xl font-semibold sm:text-2xl ${warn ? 'text-red-600' : 'text-slate-900'}`}>{value}</p>
-      {note && <p className="text-xs text-slate-500">{note}</p>}
+    <div className="space-y-6">
+      {/* The pipeline: how many pieces of the open orders have reached each step. */}
+      <section aria-labelledby="pipeline-title" className="rounded-2xl bg-loom p-6 text-loom-ink sm:p-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="pipeline-title" className="text-lg font-semibold">
+            Pieces on the floor
+          </h2>
+          <p className="text-sm text-loom-muted">
+            {formatNumber(data.openOrders)} open orders worth {formatMoney(data.openValue)}
+          </p>
+        </div>
+        <ol className="relative mt-8 grid grid-cols-2 gap-y-8 md:grid-cols-4">
+          <span className="absolute top-[7px] right-[12%] left-[12%] hidden border-t-2 border-dashed border-loom-muted/40 md:block" aria-hidden />
+          {steps.map((s) => (
+            <li key={s.label} className="relative flex flex-col items-start md:items-center md:text-center">
+              <span className="h-4 w-4 rounded-full border-[3px] bg-loom" style={{ borderColor: s.color }} aria-hidden />
+              <span className="mt-4 font-display text-3xl font-bold tabular-nums sm:text-4xl" style={{ fontStretch: '85%' }}>
+                {formatNumber(s.value)}
+              </span>
+              <span className="mt-1 text-sm text-loom-muted">
+                {s.label}
+                {s.label !== 'Ordered' && <span className="sr-only">,</span>}
+                {s.label !== 'Ordered' && ` ${percent(s.value, data.piecesOrdered)}%`}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
+        <Card title="Orders by stage">
+          {total === 0 ? (
+            <Empty text="No orders yet." />
+          ) : (
+            <>
+              <div className="flex h-3 overflow-hidden rounded-full bg-sunken" aria-hidden>
+                {data.stages.map((s) => (s.count > 0 ? <span key={s.stage} style={{ width: `${percent(s.count, total)}%`, background: STAGE_COLOR[s.stage] }} className="border-r-2 border-surface last:border-r-0" /> : null))}
+              </div>
+              <ul className="mt-5 divide-y divide-line">
+                {data.stages.map((s) => (
+                  <li key={s.stage} className="flex items-center justify-between py-2.5 text-sm">
+                    <span className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: STAGE_COLOR[s.stage] }} aria-hidden />
+                      {s.stage}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {s.count} <span className="font-normal text-muted">{s.count === 1 ? 'order' : 'orders'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          {data.lateOrders.length > 0 && (
+            <Card title="Late orders" action={<AlertTriangle size={18} className="text-danger" aria-hidden />}>
+              <OrderList orders={data.lateOrders} />
+            </Card>
+          )}
+          <Card title="Shipping in the next 30 days" action={<CalendarClock size={18} className="text-muted" aria-hidden />}>
+            {data.upcoming.length === 0 ? <Empty text="Nothing is due to ship in the next 30 days." /> : <OrderList orders={data.upcoming} />}
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
 
-function OrderList({ orders, empty, onOpen }: { orders: Order[]; empty: string; onOpen: (id: string) => void }) {
-  if (orders.length === 0) return <Empty text={empty} />;
+function OrderList({ orders }: { orders: Order[] }) {
   return (
-    <ul className="divide-y divide-slate-100">
+    <ul className="-my-2 divide-y divide-line">
       {orders.map((o) => (
-        <li key={o.id}>
-          <button onClick={() => onOpen(o.id)} className="flex w-full items-center justify-between gap-3 py-2 text-left hover:bg-slate-50">
-            <div>
-              <p className="text-sm font-medium text-slate-800">{o.poNumber}</p>
-              <p className="text-xs text-slate-500">
-                {o.buyerName} · ships {formatDate(o.shipDate)}
-              </p>
-            </div>
-            <StageBadge stage={o.stage} late={o.late} />
-          </button>
+        <li key={o.id} className="relative flex items-center justify-between gap-3 py-3 hover:bg-sunken/60">
+          <div className="min-w-0">
+            <a href={links.order(o.id)} data-plain className="text-sm font-semibold after:absolute after:inset-0">
+              {o.poNumber}
+            </a>
+            <p className="truncate text-xs text-muted">
+              {o.buyerName}, {o.styleName}, ships {formatDate(o.shipDate)}
+            </p>
+          </div>
+          <StageBadge stage={o.stage} late={o.late} />
         </li>
       ))}
     </ul>

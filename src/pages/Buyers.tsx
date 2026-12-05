@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { api } from '../api';
 import { useLoad } from '../useLoad';
 import type { Buyer, User } from '../types';
-import { Button, Card, Empty, ErrorText, Field, inputClass, Modal, PageHeader } from '../components/ui';
+import { Button, Card, Empty, ErrorText, Field, inputClass, Loading, Modal, PageHeader } from '../components/ui';
 
 const EMPTY = { name: '', code: '', country: '', contactEmail: '', contactPhone: '', address: '' };
 
@@ -23,37 +23,37 @@ export default function Buyers({ user }: { user: User }) {
 
       <Card>
         {!buyers ? (
-          <p className="text-slate-500">Loading...</p>
+          <Loading />
         ) : buyers.length === 0 ? (
           <Empty text="No buyers yet." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-slate-500">
+              <thead>
                 <tr>
-                  <th className="pb-2 font-medium">Buyer</th>
-                  <th className="pb-2 font-medium">Country</th>
-                  <th className="pb-2 font-medium">Contact</th>
-                  <th className="pb-2 text-right font-medium">Orders</th>
+                  <th>Buyer</th>
+                  <th>Country</th>
+                  <th>Contact</th>
+                  <th className="text-right">Orders</th>
                   {canEdit && <th />}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {buyers.map((b) => (
                   <tr key={b.id}>
-                    <td className="py-2">
-                      <p className="font-medium text-slate-800">{b.name}</p>
-                      <p className="text-xs text-slate-500">{b.code}</p>
+                    <td >
+                      <p className="font-medium text-ink">{b.name}</p>
+                      <p className="text-xs text-muted">{b.code}</p>
                     </td>
-                    <td className="py-2 text-slate-700">{b.country}</td>
-                    <td className="py-2 text-slate-700">
+                    <td >{b.country}</td>
+                    <td >
                       <p>{b.contactEmail}</p>
-                      <p className="text-xs text-slate-500">{b.contactPhone}</p>
+                      <p className="text-xs text-muted">{b.contactPhone}</p>
                     </td>
-                    <td className="py-2 text-right text-slate-700">{b.orderCount}</td>
+                    <td className="text-right">{b.orderCount}</td>
                     {canEdit && (
-                      <td className="py-2 text-right">
-                        <button onClick={() => setEditing(b)} className="text-sm text-indigo-600 hover:underline">
+                      <td className="text-right">
+                        <button onClick={() => setEditing(b)} className="text-sm text-brand hover:underline">
                           Edit
                         </button>
                       </td>

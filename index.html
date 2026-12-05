@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>ThreadFlow</title>
+    <title>ThreadFlow: garment order and production tracking</title>
+    <meta name="description" content="Track garment export orders from booking to shipment: sewing output, quality checks and shipments." />
+    <meta name="theme-color" content="#0d2f2c" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e0567f'/%3E%3Cpath d='M7 22 L12 10 M14 22 L19 10 M21 22 L26 10' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script>
+      // Apply saved display settings before the page draws, so dark mode does not flash white.
+      try {
+        var s = JSON.parse(localStorage.getItem('threadflow-display') || '{}');
+        var d = document.documentElement;
+        var dark = s.theme === 'dark' || ((!s.theme || s.theme === 'system') && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.dataset.theme = dark ? 'dark' : 'light';
+        d.dataset.text = s.textSize || 'default';
+        d.dataset.contrast = s.highContrast ? 'high' : 'normal';
+        d.dataset.motion = s.reduceMotion || (s.reduceMotion === undefined && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'reduce' : 'full';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

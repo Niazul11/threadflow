@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useLoad } from '../useLoad';
 import type { Order, QualityCheck, User } from '../types';
 import { formatDate, formatNumber, today } from '../format';
-import { Button, Card, Empty, ErrorText, Field, inputClass, PageHeader, ResultBadge } from '../components/ui';
+import { Button, Card, Empty, ErrorText, Field, inputClass, Loading, PageHeader, ResultBadge } from '../components/ui';
 
 // Same rule as the server: a batch passes when at most 2.5% of checked pieces are defective.
 const MAX_DEFECT_RATE = 2.5;
@@ -25,31 +25,31 @@ export default function Quality({ user }: { user: User }) {
         <div className={canRecord ? 'lg:col-span-2' : 'lg:col-span-3'}>
           <Card title="Recent checks">
             {!checks ? (
-              <p className="text-slate-500">Loading...</p>
+              <Loading />
             ) : checks.length === 0 ? (
               <Empty text="No quality checks yet." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="text-slate-500">
+                  <thead>
                     <tr>
-                      <th className="pb-2 font-medium">Date</th>
-                      <th className="pb-2 font-medium">PO</th>
-                      <th className="pb-2 text-right font-medium">Checked</th>
-                      <th className="pb-2 text-right font-medium">Defective</th>
-                      <th className="pb-2 font-medium">Inspector</th>
-                      <th className="pb-2 font-medium">Result</th>
+                      <th>Date</th>
+                      <th>PO</th>
+                      <th className="text-right">Checked</th>
+                      <th className="text-right">Defective</th>
+                      <th>Inspector</th>
+                      <th>Result</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {checks.map((c) => (
                       <tr key={c.id}>
-                        <td className="py-2 text-slate-700">{formatDate(c.date)}</td>
-                        <td className="py-2 text-slate-800">{c.poNumber}</td>
-                        <td className="py-2 text-right text-slate-800">{formatNumber(c.checkedPcs)}</td>
-                        <td className="py-2 text-right text-slate-700">{formatNumber(c.defectivePcs)}</td>
-                        <td className="py-2 text-slate-700">{c.inspector}</td>
-                        <td className="py-2">
+                        <td >{formatDate(c.date)}</td>
+                        <td >{c.poNumber}</td>
+                        <td className="text-right">{formatNumber(c.checkedPcs)}</td>
+                        <td className="text-right">{formatNumber(c.defectivePcs)}</td>
+                        <td >{c.inspector}</td>
+                        <td >
                           <ResultBadge result={c.result} />
                         </td>
                       </tr>
@@ -106,7 +106,7 @@ function QualityForm({ onSaved }: { onSaved: () => void }) {
           </select>
         </Field>
         {selected && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             {formatNumber(selected.completedQuantity - selected.passedQcQuantity)} produced pieces waiting for QC
           </p>
         )}
@@ -122,12 +122,12 @@ function QualityForm({ onSaved }: { onSaved: () => void }) {
           </Field>
         </div>
         {checked > 0 && (
-          <p className={`text-sm ${rate <= MAX_DEFECT_RATE ? 'text-emerald-700' : 'text-red-700'}`}>
+          <p className={`text-sm ${rate <= MAX_DEFECT_RATE ? 'text-ok' : 'text-red-700'}`}>
             Defect rate {rate.toFixed(1)}%: {rate <= MAX_DEFECT_RATE ? 'will pass' : 'will fail'}
           </p>
         )}
         <ErrorText message={error} />
-        {message && <p className="text-sm text-emerald-700">{message}</p>}
+        {message && <p className="text-sm text-ok">{message}</p>}
         <Button type="submit">Save check</Button>
       </form>
     </Card>

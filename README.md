@@ -24,6 +24,8 @@ An order moves through these stages, worked out from its quantities:
 
 An order is marked **Late** when its ship date has passed and it is not fully shipped.
 
+**Usability and accessibility:** every page and order has its own link (the back button works), light and dark themes, three text sizes, a high-contrast mode and a reduce-motion option, all saved on the device. The app works with a keyboard alone: skip link, visible focus, and dialogs that keep focus inside and close with Esc.
+
 ![Order details](docs/order-details.png)
 
 ## Roles
@@ -59,8 +61,10 @@ server/
 src/
   App.tsx               Login state and page switching
   api.ts                fetch helper that sends the token
+  lib/router.ts         Links for each page (#/orders/123)
+  lib/display.tsx       Theme, text size, contrast and motion settings
   pages/                One file per page
-  components/           Layout and small UI parts
+  components/           Sidebar layout and shared UI parts
 ```
 
 A request flows like this: a page calls `api('/orders')` → Express checks the token in `auth.ts` → the route runs a SQL query → JSON goes back to the page.

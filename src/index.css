@@ -1,16 +1,176 @@
 @import "tailwindcss";
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+/* Colour tokens. Components use names like bg-surface or text-muted; the values change with the
+   theme and contrast settings below, so no component needs its own dark-mode classes. */
+@theme inline {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Archivo Variable", "IBM Plex Sans", system-ui, sans-serif;
+
+  --color-canvas: var(--tf-canvas);
+  --color-surface: var(--tf-surface);
+  --color-sunken: var(--tf-sunken);
+  --color-ink: var(--tf-ink);
+  --color-muted: var(--tf-muted);
+  --color-line: var(--tf-line);
+  --color-brand: var(--tf-brand);
+  --color-brand-strong: var(--tf-brand-strong);
+  --color-brand-soft: var(--tf-brand-soft);
+  --color-on-brand: var(--tf-on-brand);
+  --color-loom: var(--tf-loom);
+  --color-loom-raised: var(--tf-loom-raised);
+  --color-loom-ink: var(--tf-loom-ink);
+  --color-loom-muted: var(--tf-loom-muted);
+  --color-chalk: var(--tf-chalk);
+  --color-ok: var(--tf-ok);
+  --color-ok-soft: var(--tf-ok-soft);
+  --color-warn: var(--tf-warn);
+  --color-warn-soft: var(--tf-warn-soft);
+  --color-ship: var(--tf-ship);
+  --color-ship-soft: var(--tf-ship-soft);
+  --color-danger: var(--tf-danger);
+  --color-danger-soft: var(--tf-danger-soft);
 }
 
-table th,
-table td {
-  padding-right: 1rem;
-  white-space: nowrap;
+:root {
+  --tf-canvas: #f1f4f3;
+  --tf-surface: #ffffff;
+  --tf-sunken: #e7ecea;
+  --tf-ink: #182624;
+  --tf-muted: #55625f;
+  --tf-line: #d4dcd9;
+  --tf-brand: #0b6e64;
+  --tf-brand-strong: #08564e;
+  --tf-brand-soft: #dcefeb;
+  --tf-on-brand: #ffffff;
+  --tf-loom: #0d2f2c;
+  --tf-loom-raised: #174541;
+  --tf-loom-ink: #e5f2ef;
+  --tf-loom-muted: #9dbcb6;
+  --tf-chalk: #e0567f;
+  --tf-ok: #1c7a46;
+  --tf-ok-soft: #dff3e7;
+  --tf-warn: #925f00;
+  --tf-warn-soft: #fbefd2;
+  --tf-ship: #2b62a6;
+  --tf-ship-soft: #e1ebf8;
+  --tf-danger: #b52f2a;
+  --tf-danger-soft: #fbe6e4;
+  color-scheme: light;
 }
-table th:last-child,
-table td:last-child {
-  padding-right: 0;
+
+[data-theme="dark"] {
+  --tf-canvas: #0c1615;
+  --tf-surface: #13201f;
+  --tf-sunken: #1b2b29;
+  --tf-ink: #e4eeec;
+  --tf-muted: #9fb2ae;
+  --tf-line: #29403d;
+  --tf-brand: #4fc3b4;
+  --tf-brand-strong: #79d6ca;
+  --tf-brand-soft: #173c38;
+  --tf-on-brand: #062320;
+  --tf-loom: #091d1b;
+  --tf-loom-raised: #143431;
+  --tf-ok: #5fd18f;
+  --tf-ok-soft: #173326;
+  --tf-warn: #f2c15a;
+  --tf-warn-soft: #3a2f14;
+  --tf-ship: #86b4ee;
+  --tf-ship-soft: #1b2b44;
+  --tf-danger: #ff8f86;
+  --tf-danger-soft: #3d1d1d;
+  color-scheme: dark;
+}
+
+[data-contrast="high"] {
+  --tf-muted: #2b3836;
+  --tf-line: #788b87;
+  --tf-brand: #04554d;
+}
+[data-contrast="high"][data-theme="dark"] {
+  --tf-muted: #d2e0dd;
+  --tf-line: #6f8985;
+  --tf-brand: #7ee0d3;
+}
+[data-contrast="high"] a:not([data-plain]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-text="large"] {
+  font-size: 112.5%;
+}
+html[data-text="larger"] {
+  font-size: 125%;
+}
+
+body {
+  @apply bg-canvas font-sans text-ink antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-stretch: 92%;
+}
+
+@layer base {
+/* Data tables: tabular numbers so columns of figures line up. */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    @apply pb-2.5 text-xs font-semibold text-muted;
+  }
+  th,
+  td {
+    padding-right: 1.25rem;
+    white-space: nowrap;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+  td {
+    @apply py-3;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--tf-brand);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.skeleton {
+  animation: skeleton-fade 1.4s ease-in-out infinite alternate;
+}
+@keyframes skeleton-fade {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-motion="reduce"] *,
+[data-motion="reduce"] *::before,
+[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

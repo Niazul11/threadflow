@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useLoad } from '../useLoad';
 import type { Line, Order, OutputEntry, User } from '../types';
 import { formatDate, formatNumber, percent, today } from '../format';
-import { Button, Card, Empty, ErrorText, Field, inputClass, PageHeader } from '../components/ui';
+import { Button, Card, Empty, ErrorText, Field, inputClass, Loading, PageHeader } from '../components/ui';
 
 export default function Production({ user }: { user: User }) {
   const { data: entries, error, reload } = useLoad<OutputEntry[]>('/production/output');
@@ -22,31 +22,31 @@ export default function Production({ user }: { user: User }) {
         <div className={canRecord ? 'lg:col-span-2' : 'lg:col-span-3'}>
           <Card title="Recent output">
             {!entries ? (
-              <p className="text-slate-500">Loading...</p>
+              <Loading />
             ) : entries.length === 0 ? (
               <Empty text="No output recorded yet." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="text-slate-500">
+                  <thead>
                     <tr>
-                      <th className="pb-2 font-medium">Date</th>
-                      <th className="pb-2 font-medium">PO</th>
-                      <th className="pb-2 font-medium">Line</th>
-                      <th className="pb-2 text-right font-medium">Produced</th>
-                      <th className="pb-2 text-right font-medium">Target</th>
-                      <th className="pb-2 text-right font-medium">Efficiency</th>
+                      <th>Date</th>
+                      <th>PO</th>
+                      <th>Line</th>
+                      <th className="text-right">Produced</th>
+                      <th className="text-right">Target</th>
+                      <th className="text-right">Efficiency</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {entries.map((e) => (
                       <tr key={e.id}>
-                        <td className="py-2 text-slate-700">{formatDate(e.date)}</td>
-                        <td className="py-2 text-slate-800">{e.poNumber}</td>
-                        <td className="py-2 text-slate-700">{e.lineCode}</td>
-                        <td className="py-2 text-right text-slate-800">{formatNumber(e.producedPcs)}</td>
-                        <td className="py-2 text-right text-slate-700">{formatNumber(e.targetPcs)}</td>
-                        <td className="py-2 text-right text-slate-700">{percent(e.producedPcs, e.targetPcs)}%</td>
+                        <td >{formatDate(e.date)}</td>
+                        <td >{e.poNumber}</td>
+                        <td >{e.lineCode}</td>
+                        <td className="text-right">{formatNumber(e.producedPcs)}</td>
+                        <td className="text-right">{formatNumber(e.targetPcs)}</td>
+                        <td className="text-right">{percent(e.producedPcs, e.targetPcs)}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -100,7 +100,7 @@ function OutputForm({ onSaved }: { onSaved: () => void }) {
           </select>
         </Field>
         {selected && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             {formatNumber(selected.totalQuantity - selected.completedQuantity)} pieces left to produce
           </p>
         )}
@@ -126,7 +126,7 @@ function OutputForm({ onSaved }: { onSaved: () => void }) {
           </Field>
         </div>
         <ErrorText message={error} />
-        {message && <p className="text-sm text-emerald-700">{message}</p>}
+        {message && <p className="text-sm text-ok">{message}</p>}
         <Button type="submit">Save output</Button>
       </form>
     </Card>

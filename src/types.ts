@@ -72,6 +72,7 @@ export interface Dashboard {
   piecesOrdered: number;
   piecesProduced: number;
   piecesPassedQc: number;
+  piecesShipped: number;
   lateOrders: Order[];
   upcoming: Order[];
   stages: { stage: Stage; count: number }[];

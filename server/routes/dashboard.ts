@@ -23,6 +23,7 @@ dashboardRouter.get('/', async (_req, res) => {
     piecesOrdered: sum(open, 'totalQuantity'),
     piecesProduced: sum(open, 'completedQuantity'),
     piecesPassedQc: sum(open, 'passedQcQuantity'),
+    piecesShipped: sum(open, 'shippedQuantity'),
     lateOrders: open.filter((o) => o.late),
     upcoming: open.filter((o) => o.shipDate >= today && o.shipDate <= in30Days),
     stages,
