@@ -139,7 +139,7 @@ const STAGE_STYLE: Record<Stage, string> = {
   Shipped: 'bg-ok-soft text-ok',
 };
 
-export function StageBadge({ stage, late }: { stage: Stage; late?: boolean }) {
+export function StageBadge({ stage, late, atRisk }: { stage: Stage; late?: boolean; atRisk?: boolean }) {
   return (
     <span className="inline-flex flex-wrap gap-1.5 whitespace-nowrap">
       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STAGE_STYLE[stage]}`}>
@@ -147,6 +147,7 @@ export function StageBadge({ stage, late }: { stage: Stage; late?: boolean }) {
         {stage}
       </span>
       {late && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-semibold text-danger">Late</span>}
+      {atRisk && <span className="rounded-full border border-danger px-2.5 text-xs leading-5 font-semibold text-danger">At risk</span>}
     </span>
   );
 }

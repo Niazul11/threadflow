@@ -16,7 +16,7 @@ export default function Quality({ user }: { user: User }) {
     <>
       <PageHeader title="Quality check" subtitle={`Final inspection of finished pieces. A batch passes at ${MAX_DEFECT_RATE}% defects or less.`} />
       <ErrorText message={error} />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {canRecord && (
           <div className="lg:col-span-1">
             <QualityForm onSaved={reload} />

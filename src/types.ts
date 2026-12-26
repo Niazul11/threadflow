@@ -39,6 +39,7 @@ export interface Order {
   totalAmount: number;
   stage: Stage;
   late: boolean;
+  atRisk: boolean; // not late yet, but it will be at the present sewing pace
 }
 
 export interface OutputEntry {
@@ -61,10 +62,22 @@ export interface QualityCheck {
   inspector: string;
 }
 
+export interface Forecast {
+  left: number;
+  daysLeft: number;
+  neededPerDay: number | null;
+  perDay: number | null;
+  finishDate: string | null;
+  atRisk: boolean;
+}
+
 export interface OrderDetails extends Order {
+  forecast: Forecast | null;
   production: OutputEntry[];
   quality: QualityCheck[];
 }
+
+export type DashboardOrder = Order & { finishDate: string | null };
 
 export interface Dashboard {
   openOrders: number;
@@ -73,8 +86,9 @@ export interface Dashboard {
   piecesProduced: number;
   piecesPassedQc: number;
   piecesShipped: number;
-  lateOrders: Order[];
-  upcoming: Order[];
+  lateOrders: DashboardOrder[];
+  riskyOrders: DashboardOrder[];
+  upcoming: DashboardOrder[];
   stages: { stage: Stage; count: number }[];
 }
 

@@ -1,8 +1,9 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Accessibility, Boxes, ClipboardCheck, Factory, LayoutDashboard, LogOut, Menu, Monitor, Moon, Sun, Users, X } from 'lucide-react';
+import { Accessibility, Boxes, ClipboardCheck, Factory, LayoutDashboard, LogOut, Menu, Monitor, Moon, Search, Sun, Users, X } from 'lucide-react';
 import type { User } from '../types';
 import { links, Page } from '../lib/router';
 import { TextSize, Theme, useDisplay } from '../lib/display';
+import QuickSearch from './QuickSearch';
 import { Button, Modal, Segmented, Switch } from './ui';
 
 const NAV: { page: Page; label: string; icon: typeof Boxes }[] = [
@@ -39,6 +40,18 @@ interface Props {
 export default function Layout({ user, page, onSignOut, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Ctrl+K (or Cmd+K) opens the quick search from any page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (!document.querySelector('[role="dialog"]')) setSearchOpen(true);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => setMenuOpen(false), [page]);
   useEffect(() => {
@@ -55,7 +68,17 @@ export default function Layout({ user, page, onSignOut, children }: Props) {
       </a>
       <p className="mt-1 px-2 text-xs text-loom-muted">Order and production tracking</p>
 
-      <nav aria-label="Main" className="mt-8 flex-1">
+      <button
+        onClick={() => {
+          setMenuOpen(false);
+          setSearchOpen(true);
+        }}
+        className="mt-6 flex items-center gap-3 rounded-[10px] border border-loom-muted/30 px-3 py-2 text-sm text-loom-muted hover:bg-loom-raised hover:text-loom-ink"
+      >
+        <Search size={16} aria-hidden /> Search <kbd className="ml-auto hidden font-sans text-xs lg:inline">Ctrl K</kbd>
+      </button>
+
+      <nav aria-label="Main" className="mt-5 flex-1">
         <ul className="space-y-1">
           {NAV.map(({ page: p, label, icon: Icon }) => {
             const active = page === p;
@@ -131,6 +154,7 @@ export default function Layout({ user, page, onSignOut, children }: Props) {
         {children}
       </main>
 
+      {searchOpen && <QuickSearch pages={NAV} onClose={() => setSearchOpen(false)} />}
       {settingsOpen && <DisplaySettings onClose={() => setSettingsOpen(false)} />}
     </div>
   );

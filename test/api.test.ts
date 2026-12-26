@@ -1,5 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { factoryDate } from '../server/orders.js';
 import { call, query, start, stop } from './client.js';
 
 const tokens: Record<string, string> = {};
@@ -135,4 +136,27 @@ test('after 10 wrong passwords even the right one has to wait', async () => {
   const login = (password: string) => call('POST', '/auth/login', { body: { email: 'supervisor@threadflow.com', password } });
   for (let i = 0; i < 10; i++) assert.equal((await login('wrong')).status, 401);
   assert.equal((await login('password123')).status, 429);
+});
+
+test('an order that is sewn too slowly is shown as at risk everywhere', async () => {
+  const day = (offset: number) => factoryDate(new Date(Date.now() + offset * 86_400_000));
+  const [buyer] = await query('SELECT "id" FROM "Buyer" LIMIT 1');
+  const created = await call('POST', '/orders', {
+    token: tokens.merchandiser,
+    body: { poNumber: 'PO-SLOW', buyerId: buyer.id, styleNumber: 'TS-1', styleName: 'Test T-Shirt', totalQuantity: 1000, unitPrice: 2, orderDate: day(0), shipDate: day(10) },
+  });
+  const id = created.body.id;
+  const sew = (producedPcs: number) =>
+    call('POST', '/production/output', { token: tokens.supervisor, body: { orderId: id, producedPcs, targetPcs: 200, date: day(0), lineCode: 'LINE-A1' } });
+  const inList = async () => (await call('GET', '/orders', { token: tokens.admin })).body.find((o: { id: string }) => o.id === id).atRisk;
+
+  assert.equal(await inList(), false); // nothing sewn yet, so there is no pace
+  await sew(10);
+  assert.equal(await inList(), true);
+  assert.equal((await read(id)).forecast.finishDate, day(99));
+  const dashboard = await call('GET', '/dashboard', { token: tokens.admin });
+  assert.ok(dashboard.body.riskyOrders.some((o: { id: string }) => o.id === id));
+
+  await sew(190); // 200 a day finishes the other 800 in four days
+  assert.equal(await inList(), false);
 });

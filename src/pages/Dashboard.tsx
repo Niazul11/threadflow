@@ -1,6 +1,6 @@
-import { AlertTriangle, CalendarClock } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Gauge } from 'lucide-react';
 import { useLoad } from '../useLoad';
-import type { Dashboard as DashboardData, Order, Stage } from '../types';
+import type { Dashboard as DashboardData, DashboardOrder, Stage } from '../types';
 import { formatDate, formatMoney, formatNumber, percent } from '../format';
 import { links } from '../lib/router';
 import { Card, Empty, ErrorText, Loading, PageHeader, StageBadge } from '../components/ui';
@@ -65,7 +65,7 @@ function Content({ data }: { data: DashboardData }) {
         </ol>
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_1.2fr]">
         <Card title="Orders by stage">
           {total === 0 ? (
             <Empty text="No orders yet." />
@@ -97,6 +97,11 @@ function Content({ data }: { data: DashboardData }) {
               <OrderList orders={data.lateOrders} />
             </Card>
           )}
+          {data.riskyOrders.length > 0 && (
+            <Card title="At risk of being late" action={<Gauge size={18} className="text-danger" aria-hidden />}>
+              <OrderList orders={data.riskyOrders} showFinish />
+            </Card>
+          )}
           <Card title="Shipping in the next 30 days" action={<CalendarClock size={18} className="text-muted" aria-hidden />}>
             {data.upcoming.length === 0 ? <Empty text="Nothing is due to ship in the next 30 days." /> : <OrderList orders={data.upcoming} />}
           </Card>
@@ -106,7 +111,7 @@ function Content({ data }: { data: DashboardData }) {
   );
 }
 
-function OrderList({ orders }: { orders: Order[] }) {
+function OrderList({ orders, showFinish = false }: { orders: DashboardOrder[]; showFinish?: boolean }) {
   return (
     <ul className="-my-2 divide-y divide-line">
       {orders.map((o) => (
@@ -118,8 +123,12 @@ function OrderList({ orders }: { orders: Order[] }) {
             <p className="truncate text-xs text-muted">
               {o.buyerName}, {o.styleName}, ships {formatDate(o.shipDate)}
             </p>
+            {showFinish && o.finishDate && <p className="text-xs font-medium text-danger">At this pace, sewing ends on {formatDate(o.finishDate)}</p>}
           </div>
-          <StageBadge stage={o.stage} late={o.late} />
+          <span className="shrink-0">
+            {/* The card's title already says late or at risk; only the shipping list needs the second badge. */}
+            <StageBadge stage={o.stage} atRisk={o.atRisk && !showFinish} />
+          </span>
         </li>
       ))}
     </ul>

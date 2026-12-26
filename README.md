@@ -45,9 +45,11 @@ Every signed-in user can see every page. The server checks the role before any c
 
 | | |
 |---|---|
-| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, orders by stage, late orders and shipments due in the next 30 days. |
+| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, orders by stage, late orders, orders at risk of being late and shipments due in the next 30 days. |
 | **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage, search by PO, buyer or style, and export the rows on screen as a CSV file for Excel. |
 | **Order page** | All order details, progress lines for sewing, quality check and shipment, and the history of output and inspections. |
+| **Ship-date forecast** | From the sewing pace so far, each order page says on which day the sewing will end, how many pieces a day are needed, and whether that is in time. |
+| **Quick search** | Press Ctrl+K on any page to jump to an order or a page. |
 | **Production** | Record a day's output from a sewing line. Efficiency is produced pieces divided by the target. |
 | **Quality check** | Record a final inspection. A batch passes when 2.5% or fewer of the checked pieces are defective. |
 | **Shipment** | Ship pieces that have passed QC. The server never lets shipped pieces exceed passed pieces. |
@@ -56,7 +58,7 @@ Every signed-in user can see every page. The server checks the role before any c
 
 ## How an order moves
 
-The stage is never stored. It is worked out from the quantities every time, so it cannot get out of sync (`server/orders.ts`):
+The stage you see is worked out from the quantities every time, so it cannot get out of sync (`server/orders.ts`):
 
 | Stage | When |
 |---|---|
@@ -67,6 +69,14 @@ The stage is never stored. It is worked out from the quantities every time, so i
 | Shipped | Shipped ≥ ordered |
 
 An order is **Late** when its ship date has passed in Bangladesh time and it is not fully shipped.
+
+It is **At risk** when it is not late yet but the sewing is too slow (`server/forecast.ts`):
+
+- pace = pieces sewn ÷ days with output;
+- sewing ends = today + pieces left ÷ pace;
+- at risk if that day is after the ship date.
+
+The forecast covers sewing only. It does not add time for the quality check and packing.
 
 The server also checks the numbers before saving:
 
@@ -109,6 +119,7 @@ The server also checks the numbers before saving:
 │   ├── auth.ts             # login, token check, role check
 │   ├── db.ts               # PostgreSQL connection
 │   ├── orders.ts           # stage and late logic
+│   ├── forecast.ts         # will the sewing end before the ship date?
 │   ├── setup.ts            # creates tables and demo data
 │   └── routes/             # buyers, orders, production + quality, dashboard
 └── src/
@@ -140,7 +151,7 @@ The tests need a local PostgreSQL database whose name contains `test`. They wipe
 TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/threadflow_test npm test
 ```
 
-They start the real API and check login, the limit on wrong passwords, roles, quantity rules and the quality check limit. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
+They start the real API and check login, the ship-date forecast, the limit on wrong passwords, roles, quantity rules and the quality check limit. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
 
 ## Author
 

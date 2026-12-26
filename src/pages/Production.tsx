@@ -13,7 +13,7 @@ export default function Production({ user }: { user: User }) {
     <>
       <PageHeader title="Production" subtitle="Daily sewing output for each order" />
       <ErrorText message={error} />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {canRecord && (
           <div className="lg:col-span-1">
             <OutputForm onSaved={reload} />

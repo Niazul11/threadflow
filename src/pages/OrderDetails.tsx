@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 import { ChevronLeft, Truck } from 'lucide-react';
 import { api } from '../api';
 import { useLoad } from '../useLoad';
-import type { OrderDetails as Details, User } from '../types';
+import type { Forecast, OrderDetails as Details, User } from '../types';
 import { formatDate, formatMoney, formatNumber, percent } from '../format';
 import { links } from '../lib/router';
 import { useToast } from '../lib/toast';
@@ -32,7 +32,7 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
                 {order.styleName} for {order.buyerName}
               </p>
             </div>
-            <StageBadge stage={order.stage} late={order.late} />
+            <StageBadge stage={order.stage} late={order.late} atRisk={order.atRisk} />
           </div>
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
@@ -46,7 +46,9 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
             <Info label="Order date" value={formatDate(order.orderDate)} />
           </dl>
 
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          {order.forecast && <ForecastPanel forecast={order.forecast} shipDate={order.shipDate} />}
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
             <Card title="Progress">
               <div className="space-y-6">
                 <Step label="Sewn" done={order.completedQuantity} total={order.totalQuantity} tone="warn" />
@@ -65,7 +67,7 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
             )}
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card title="Sewing output" flush>
               {order.production.length === 0 ? (
                 <Empty text="No sewing output recorded yet." />
@@ -127,6 +129,44 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
         </div>
       )}
     </>
+  );
+}
+
+// Says in one sentence whether the sewing will be done before the ship date.
+function ForecastPanel({ forecast: f, shipDate }: { forecast: Forecast; shipDate: string }) {
+  const problem = f.atRisk || f.daysLeft === 0;
+  let message = 'No sewing output yet, so there is no pace to judge by.';
+  if (f.finishDate) {
+    message = `At this pace, sewing ends on ${formatDate(f.finishDate)}, `;
+    message += f.finishDate > shipDate ? 'after the ship date.' : 'in time for the ship date.';
+  }
+
+  return (
+    <section aria-labelledby="forecast-title" className={`rounded-2xl border bg-surface p-5 ${problem ? 'border-danger' : 'border-line'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
+        <div className="max-w-md">
+          <h2 id="forecast-title" className="text-base font-semibold">
+            Will it be ready in time?
+          </h2>
+          <p className={`mt-1 text-sm ${problem ? 'font-medium text-danger' : 'text-muted'}`}>{message}</p>
+        </div>
+        <dl className="flex flex-wrap gap-x-10 gap-y-4">
+          <Figure label="Left to sew" value={formatNumber(f.left)} />
+          <Figure label="Sewn per day" value={f.perDay === null ? '-' : formatNumber(f.perDay)} />
+          <Figure label="Needed per day" value={f.neededPerDay === null ? '-' : formatNumber(f.neededPerDay)} />
+          <Figure label="Days left" value={formatNumber(f.daysLeft)} />
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium text-muted">{label}</dt>
+      <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums">{value}</dd>
+    </div>
   );
 }
 

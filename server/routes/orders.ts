@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { Query, query, queryOne, transaction } from '../db.js';
 import { RequestError } from '../errors.js';
 import { allow, AuthRequest } from '../auth.js';
+import { forecastOf, loadPaces } from '../forecast.js';
 import { ORDER_COLUMNS, OrderRow, stageOf, withStage } from '../orders.js';
 
 const MAX_PIECES = 10_000_000;
@@ -10,8 +11,11 @@ const MAX_PIECES = 10_000_000;
 export const ordersRouter = Router();
 
 ordersRouter.get('/', async (_req, res) => {
-  const orders = await query<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" ORDER BY "shipDate"`);
-  res.json(orders.map(withStage));
+  const [orders, paces] = await Promise.all([
+    query<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" ORDER BY "shipDate"`),
+    loadPaces(),
+  ]);
+  res.json(orders.map((o) => ({ ...withStage(o), atRisk: forecastOf(o, paces.get(o.poNumber))?.atRisk ?? false })));
 });
 
 ordersRouter.get('/:id', async (req, res) => {
@@ -28,7 +32,12 @@ ordersRouter.get('/:id', async (req, res) => {
      FROM "QcInspection" WHERE "poNumber" = $1 ORDER BY "date" DESC`,
     [order.poNumber],
   );
-  res.json({ ...withStage(order), production, quality });
+  const pace = {
+    pieces: production.reduce((sum, p) => sum + p.producedPcs, 0),
+    days: new Set(production.map((p) => p.date)).size,
+  };
+  const forecast = forecastOf(order, pace);
+  res.json({ ...withStage(order), atRisk: forecast?.atRisk ?? false, forecast, production, quality });
 });
 
 ordersRouter.post('/', allow('merchandiser'), async (req, res) => {

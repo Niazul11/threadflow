@@ -111,7 +111,7 @@ export default function Orders({ user }: { user: User }) {
                       </td>
                       <td className={o.late ? 'font-semibold text-danger' : ''}>{formatDate(o.shipDate)}</td>
                       <td>
-                        <StageBadge stage={o.stage} late={o.late} />
+                        <StageBadge stage={o.stage} late={o.late} atRisk={o.atRisk} />
                       </td>
                     </tr>
                   );
