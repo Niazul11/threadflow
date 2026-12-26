@@ -115,7 +115,7 @@ The server also checks the numbers before saving:
 ```
 .
 ├── api/index.ts            # Vercel entry point, runs the Express app
-├── functions/api/          # for a copy on Cloudflare Pages: passes /api on to Vercel
+├── worker/                 # for the copy on Cloudflare: passes /api on to Vercel
 ├── server/
 │   ├── app.ts              # routes and error handler
 │   ├── auth.ts             # login, token check, role check
