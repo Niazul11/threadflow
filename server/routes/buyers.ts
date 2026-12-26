@@ -51,7 +51,7 @@ buyersRouter.put('/:id', allow('merchandiser'), async (req, res) => {
 });
 
 // Returns the cleaned buyer fields, or an error message.
-function readBuyer(body: any) {
+function readBuyer(body: Record<string, unknown> | undefined) {
   const b = {
     name: String(body?.name ?? '').trim(),
     code: String(body?.code ?? '').trim().toUpperCase(),

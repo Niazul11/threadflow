@@ -7,11 +7,11 @@ if (!connectionString) {
 
 const isLocal = !connectionString || /localhost|127\.0\.0\.1/.test(connectionString);
 
-// One small pool per server instance. Hosted databases need SSL.
+// One small pool per server instance. Hosted databases need SSL, and their certificate is checked.
 export const pool = new pg.Pool({
   connectionString,
   max: 3,
-  ssl: isLocal ? false : { rejectUnauthorized: false },
+  ssl: !isLocal,
 });
 
 // A dropped idle connection should not crash the server.
