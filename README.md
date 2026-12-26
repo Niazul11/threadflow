@@ -6,8 +6,8 @@
 
 A web app for a garment export factory. Merchandisers book buyer orders, the production team records daily sewing output and quality checks, and everyone can see each order's stage and which orders are running late.
 
-[![Live demo](https://img.shields.io/badge/Live_demo-Open_app-0B6E64?style=for-the-badge&logo=vercel&logoColor=white&labelColor=555555)](https://threadflow-five.vercel.app)
-[![Portfolio](https://img.shields.io/badge/Portfolio-Md._Niazul_Islam_Naim-0D2F2C?style=for-the-badge&labelColor=555555)](https://niazulnaimportfolio.vercel.app)
+[![Live demo](https://img.shields.io/badge/Live_demo-Open_app-0B6E64?style=for-the-badge&logo=cloudflare&logoColor=white&labelColor=555555)](https://threadflow.niajulnaim.workers.dev)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Md._Niazul_Islam_Naim-0D2F2C?style=for-the-badge&labelColor=555555)](https://niazulnaim.pages.dev)
 [![CI](https://img.shields.io/github/actions/workflow/status/Niazul11/threadflow/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Niazul11/threadflow/actions/workflows/ci.yml)
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
@@ -16,6 +16,7 @@ A web app for a garment export factory. Merchandisers book buyer orders, the pro
 ![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-plain_SQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-hosting-000000?style=for-the-badge&logo=vercel&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
 
 </div>
 
@@ -31,7 +32,7 @@ A web app for a garment export factory. Merchandisers book buyer orders, the pro
 
 ## Try it
 
-Open the [live demo](https://threadflow-five.vercel.app) and choose a role on the sign-in page. All three demo accounts use the password `password123`.
+Open the [live demo](https://threadflow.niajulnaim.workers.dev) and choose a role on the sign-in page. All three demo accounts use the password `password123`.
 
 | Role | Email | Can do |
 |---|---|---|
@@ -93,7 +94,7 @@ The server also checks the numbers before saving:
 | Back end | Node.js, Express 5 REST API |
 | Database | PostgreSQL, `pg` driver with plain parameterised SQL |
 | Auth | Passwords hashed with bcryptjs, sessions with JSON Web Tokens, a role check on every change |
-| Hosting | Vercel (React build plus the API as a serverless function) |
+| Hosting | Vercel runs the API as a serverless function. A Cloudflare Worker serves the pages and passes `/api` to it |
 
 ## API
 
@@ -158,7 +159,7 @@ They start the real API and check login, the ship-date forecast, the limit on wr
 ## Author
 
 **Md. Niazul Islam Naim**, Computer Science and Engineering, Daffodil International University
-[Portfolio](https://niazulnaimportfolio.vercel.app) · [GitHub](https://github.com/Niazul11) · [LinkedIn](https://www.linkedin.com/in/niazulnaim)
+[Portfolio](https://niazulnaim.pages.dev) · [GitHub](https://github.com/Niazul11) · [LinkedIn](https://www.linkedin.com/in/niazulnaim)
 
 ## License
 
