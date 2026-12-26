@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
-import { query, queryOne } from '../db.js';
+import { query, queryOne, transaction } from '../db.js';
 import { allow } from '../auth.js';
 
 export const buyersRouter = Router();
@@ -25,9 +25,10 @@ buyersRouter.post('/', allow('merchandiser'), async (req, res) => {
 
   const [buyer] = await query(
     `INSERT INTO "Buyer" ("id", "name", "code", "country", "contactEmail", "contactPhone", "address")
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT ("code") DO NOTHING RETURNING *`,
     [randomUUID(), b.name, b.code, b.country, b.contactEmail, b.contactPhone, b.address],
   );
+  if (!buyer) return res.status(400).json({ error: 'A buyer with this code already exists' });
   res.status(201).json(buyer);
 });
 
@@ -35,15 +36,17 @@ buyersRouter.put('/:id', allow('merchandiser'), async (req, res) => {
   const b = readBuyer(req.body);
   if (typeof b === 'string') return res.status(400).json({ error: b });
 
-  const [buyer] = await query(
-    `UPDATE "Buyer" SET "name" = $2, "country" = $3, "contactEmail" = $4, "contactPhone" = $5, "address" = $6
-     WHERE "id" = $1 RETURNING *`,
-    [req.params.id, b.name, b.country, b.contactEmail, b.contactPhone, b.address],
-  );
+  // The buyer's name is also stored on their orders, so both are changed together or not at all.
+  const buyer = await transaction(async (q) => {
+    const [saved] = await q(
+      `UPDATE "Buyer" SET "name" = $2, "country" = $3, "contactEmail" = $4, "contactPhone" = $5, "address" = $6
+       WHERE "id" = $1 RETURNING *`,
+      [req.params.id, b.name, b.country, b.contactEmail, b.contactPhone, b.address],
+    );
+    if (saved) await q('UPDATE "Order" SET "buyerName" = $2 WHERE "buyerId" = $1', [saved.id, saved.name]);
+    return saved;
+  });
   if (!buyer) return res.status(404).json({ error: 'Buyer not found' });
-
-  // Keep the buyer name on existing orders in sync.
-  await query('UPDATE "Order" SET "buyerName" = $2 WHERE "buyerId" = $1', [buyer.id, buyer.name]);
   res.json(buyer);
 });
 

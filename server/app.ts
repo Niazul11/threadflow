@@ -8,6 +8,8 @@ import { productionRouter } from './routes/production.js';
 import { dashboardRouter } from './routes/dashboard.js';
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // one proxy (Vercel) sits in front, so req.ip is the visitor's address
 app.use(express.json());
 
 // Quick check that the server and database are up.
@@ -30,6 +32,9 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 // Unexpected errors: log them and send a short message.
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof RequestError) return res.status(err.status).json({ error: err.message });
+  // The request itself was wrong (for example broken JSON), so this is not a server error.
+  const status = (err as { status?: number }).status;
+  if (status && status >= 400 && status < 500) return res.status(status).json({ error: 'The request could not be read' });
   console.error(err);
   res.status(500).json({ error: 'Something went wrong on the server' });
 });

@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { queryOne } from './db.js';
+import { addFailure, clearFailures, tooManyFailures } from './limit.js';
 
 export type Role = 'admin' | 'merchandiser' | 'production' | 'viewer';
 
@@ -31,6 +32,10 @@ function jwtSecret(): string {
   return secret;
 }
 
+// Checked when the email is unknown, so the answer takes the same time as for a wrong password
+// and does not reveal which emails have an account.
+const NO_USER_HASH = bcrypt.hashSync('no such user', 10);
+
 export const authRouter = Router();
 
 authRouter.post('/login', async (req: Request, res: Response) => {
@@ -40,14 +45,22 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
+  const attempt = `${req.ip} ${email}`;
+  if (tooManyFailures(attempt)) {
+    return res.status(429).json({ error: 'Too many wrong passwords. Please try again in 15 minutes.' });
+  }
+
   const user = await queryOne(
     'SELECT "id", "name", "email", "role", "passwordHash" FROM "User" WHERE LOWER("email") = $1',
     [email],
   );
-  const valid = user && (await bcrypt.compare(password, user.passwordHash));
-  if (!valid) {
+  const matches = await bcrypt.compare(password, user?.passwordHash ?? NO_USER_HASH);
+  if (!user || !matches) {
+    addFailure(attempt);
     return res.status(401).json({ error: 'Wrong email or password' });
   }
+
+  clearFailures(attempt);
 
   const role = toAppRole(user.role);
   if (!role) {

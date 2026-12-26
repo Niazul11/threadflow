@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { ORDER_COLUMNS, OrderRow, withStage } from '../orders.js';
+import { factoryDate, ORDER_COLUMNS, OrderRow, withStage } from '../orders.js';
 
 export const dashboardRouter = Router();
 
@@ -14,8 +14,8 @@ dashboardRouter.get('/', async (_req, res) => {
     count: orders.filter((o) => o.stage === stage).length,
   }));
 
-  const today = new Date().toISOString().slice(0, 10);
-  const in30Days = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const today = factoryDate();
+  const in30Days = factoryDate(new Date(Date.now() + 30 * 86400000));
 
   res.json({
     openOrders: open.length,

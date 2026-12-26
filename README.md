@@ -46,7 +46,7 @@ Every signed-in user can see every page. The server checks the role before any c
 | | |
 |---|---|
 | **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, orders by stage, late orders and shipments due in the next 30 days. |
-| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage and search by PO, buyer or style. |
+| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage, search by PO, buyer or style, and export the rows on screen as a CSV file for Excel. |
 | **Order page** | All order details, progress lines for sewing, quality check and shipment, and the history of output and inspections. |
 | **Production** | Record a day's output from a sewing line. Efficiency is produced pieces divided by the target. |
 | **Quality check** | Record a final inspection. A batch passes when 2.5% or fewer of the checked pieces are defective. |
@@ -66,7 +66,7 @@ The stage is never stored. It is worked out from the quantities every time, so i
 | Partly shipped | Some pieces shipped |
 | Shipped | Shipped ≥ ordered |
 
-An order is **Late** when its ship date has passed and it is not fully shipped.
+An order is **Late** when its ship date has passed in Bangladesh time and it is not fully shipped.
 
 The server also checks the numbers before saving:
 
@@ -140,7 +140,7 @@ The tests need a local PostgreSQL database whose name contains `test`. They wipe
 TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/threadflow_test npm test
 ```
 
-They start the real API and check login, roles, quantity rules and the quality check limit. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
+They start the real API and check login, the limit on wrong passwords, roles, quantity rules and the quality check limit. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
 
 ## Author
 

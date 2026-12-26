@@ -8,4 +8,5 @@ export const formatDate = (iso: string) =>
 
 export const percent = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0);
 
-export const today = () => new Date().toISOString().slice(0, 10);
+// Today's date in the factory (Bangladesh), as YYYY-MM-DD for date inputs.
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });

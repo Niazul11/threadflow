@@ -5,6 +5,8 @@ import { RequestError } from '../errors.js';
 import { allow, AuthRequest } from '../auth.js';
 import { ORDER_COLUMNS, OrderRow, stageOf, withStage } from '../orders.js';
 
+const MAX_PIECES = 10_000_000;
+
 export const ordersRouter = Router();
 
 ordersRouter.get('/', async (_req, res) => {
@@ -44,23 +46,24 @@ ordersRouter.post('/', allow('merchandiser'), async (req, res) => {
   if (!isDate(orderDate) || !isDate(shipDate)) return res.status(400).json({ error: 'Order date and ship date are required' });
   if (shipDate < orderDate) return res.status(400).json({ error: 'Ship date cannot be before the order date' });
   if (!(totalQuantity > 0)) return res.status(400).json({ error: 'Quantity must be more than 0' });
+  if (totalQuantity > MAX_PIECES) return res.status(400).json({ error: 'Quantity is too large' });
   if (!(unitPrice > 0)) return res.status(400).json({ error: 'Unit price must be more than 0' });
 
   const buyer = await queryOne('SELECT "id", "name" FROM "Buyer" WHERE "id" = $1', [body.buyerId]);
   if (!buyer) return res.status(400).json({ error: 'Please choose a buyer' });
-
-  const taken = await queryOne('SELECT 1 FROM "Order" WHERE "poNumber" = $1', [poNumber]);
-  if (taken) return res.status(400).json({ error: 'This PO number already exists' });
 
   const totalAmount = Math.round(totalQuantity * unitPrice * 100) / 100;
   const [order] = await query<OrderRow>(
     `INSERT INTO "Order" ("id", "poNumber", "buyerId", "buyerName", "styleId", "styleNumber", "styleName", "colorway",
        "orderDate", "shipDate", "totalQuantity", "unitPrice", "currency", "totalAmount", "status")
      VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11, 'USD', $12, 'Pending')
+     ON CONFLICT ("poNumber") DO NOTHING
      RETURNING ${ORDER_COLUMNS}`,
     [randomUUID(), poNumber, buyer.id, buyer.name, styleNumber, styleName, colorway, orderDate, shipDate,
       totalQuantity, unitPrice, totalAmount],
   );
+  // No row back means the PO number is already used, even when two people save it at the same moment.
+  if (!order) return res.status(400).json({ error: 'This PO number already exists' });
   res.status(201).json(withStage(order));
 });
 
@@ -100,5 +103,7 @@ export async function saveProgress(q: Query, o: OrderRow) {
 }
 
 export function isDate(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  // Turning the text into a date and back rejects days that do not exist, such as 2026-02-30.
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }

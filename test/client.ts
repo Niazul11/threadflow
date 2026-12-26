@@ -30,14 +30,14 @@ export async function stop() {
   await pool.end();
 }
 
-export async function call(method: string, path: string, options: { token?: string; body?: unknown } = {}) {
+export async function call(method: string, path: string, options: { token?: string; body?: unknown; raw?: string } = {}) {
   const res = await fetch(base + path, {
     method,
     headers: {
       'Content-Type': 'application/json',
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
     },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
   });
   return { status: res.status, body: await res.json() };
 }

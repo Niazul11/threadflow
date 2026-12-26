@@ -11,9 +11,18 @@ export const links = {
 
 const PAGES: Page[] = ['dashboard', 'orders', 'buyers', 'production', 'quality'];
 
+// A badly encoded link (such as #/x/%) should open a normal page, not crash the app.
+function decode(text: string) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 function parse(hash: string): Route {
   const [page, id] = hash.replace(/^#\/?/, '').split('/');
-  if (page === 'orders' && id) return { page: 'orders', orderId: decodeURIComponent(id) };
+  if (page === 'orders' && id) return { page: 'orders', orderId: decode(id) };
   return { page: PAGES.includes(page as Page) ? (page as Page) : 'dashboard' };
 }
 

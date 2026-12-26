@@ -1,10 +1,11 @@
 import { FormEvent, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Download, Plus, Search } from 'lucide-react';
 import { api } from '../api';
 import { useLoad } from '../useLoad';
 import type { Buyer, Order, Stage, User } from '../types';
 import { formatDate, formatMoney, formatNumber, percent, today } from '../format';
 import { Button, Card, Empty, ErrorText, Field, inputClass, Loading, Modal, PageHeader, Seam, StageBadge } from '../components/ui';
+import { downloadCsv, ordersToCsv } from '../lib/csv';
 import { links } from '../lib/router';
 import { useToast } from '../lib/toast';
 
@@ -30,7 +31,15 @@ export default function Orders({ user }: { user: User }) {
       <PageHeader
         title="Orders"
         subtitle="Purchase orders from buyers and their progress"
-        action={canCreate && <Button onClick={() => setCreating(true)}><Plus size={16} /> New order</Button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            {/* Exports the rows on screen, so the filter and search also apply to the file. */}
+            <Button variant="secondary" disabled={shown.length === 0} onClick={() => downloadCsv(`orders-${today()}.csv`, ordersToCsv(shown))}>
+              <Download size={16} /> Export CSV
+            </Button>
+            {canCreate && <Button onClick={() => setCreating(true)}><Plus size={16} /> New order</Button>}
+          </div>
+        }
       />
       <ErrorText message={error} />
 

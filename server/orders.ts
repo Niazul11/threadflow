@@ -30,7 +30,12 @@ export function stageOf(o: OrderRow): Stage {
   return 'Pending';
 }
 
-export function isLate(o: OrderRow, today = new Date().toISOString().slice(0, 10)): boolean {
+// The date in the factory (Bangladesh), as YYYY-MM-DD. The server clock runs on UTC, which is six hours behind.
+export function factoryDate(at = new Date()): string {
+  return at.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+}
+
+export function isLate(o: OrderRow, today = factoryDate()): boolean {
   return o.shipDate < today && stageOf(o) !== 'Shipped';
 }
 

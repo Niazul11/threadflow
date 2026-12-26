@@ -104,3 +104,35 @@ test('sewing entries saved at the same moment are all counted', async () => {
   );
   assert.equal((await read(orderId)).completedQuantity, 400);
 });
+
+test('broken JSON is the sender\'s mistake, not a server error', async () => {
+  const { status } = await call('POST', '/auth/login', { raw: '{"email":' });
+  assert.equal(status, 400);
+});
+
+test('a date that does not exist and a huge quantity are refused', async () => {
+  const send = (changes: object) => call('POST', '/orders', { token: tokens.merchandiser, body: { ...newOrder, poNumber: 'PO-BAD', ...changes } });
+  assert.equal((await send({ shipDate: '2027-02-30' })).status, 400);
+  assert.equal((await send({ totalQuantity: 9_000_000_000 })).status, 400);
+});
+
+test('the same PO number or buyer code saved twice at once is kept only once', async () => {
+  const orders = await Promise.all([1, 2, 3].map(() => call('POST', '/orders', { token: tokens.merchandiser, body: { ...newOrder, poNumber: 'PO-TWIN' } })));
+  assert.deepEqual(orders.map((r) => r.status).sort(), [201, 400, 400]);
+  const buyer = { name: 'Twin', code: 'TWIN', country: 'Japan' };
+  const buyers = await Promise.all([1, 2, 3].map(() => call('POST', '/buyers', { token: tokens.merchandiser, body: buyer })));
+  assert.deepEqual(buyers.map((r) => r.status).sort(), [201, 400, 400]);
+});
+
+test('renaming a buyer also renames them on their orders', async () => {
+  const id = await orderWith('PO-RENAME', {});
+  const buyer = { name: 'Nordic New', code: 'NORDIC-SE', country: 'Sweden' };
+  assert.equal((await call('PUT', '/buyers/BUY-001', { token: tokens.merchandiser, body: buyer })).status, 200);
+  assert.equal((await read(id)).buyerName, 'Nordic New');
+});
+
+test('after 10 wrong passwords even the right one has to wait', async () => {
+  const login = (password: string) => call('POST', '/auth/login', { body: { email: 'supervisor@threadflow.com', password } });
+  for (let i = 0; i < 10; i++) assert.equal((await login('wrong')).status, 401);
+  assert.equal((await login('password123')).status, 429);
+});
