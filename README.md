@@ -132,6 +132,16 @@ npm run db:setup            # creates the tables and demo data
 npm run dev                 # http://localhost:3000
 ```
 
+## Tests
+
+The tests need a local PostgreSQL database whose name contains `test`. They wipe it first, so they refuse any other database.
+
+```bash
+TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/threadflow_test npm test
+```
+
+They start the real API and check login, roles, quantity rules and the quality check limit. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
+
 ## Author
 
 **Md. Niazul Islam Naim**, Computer Science and Engineering, Daffodil International University
