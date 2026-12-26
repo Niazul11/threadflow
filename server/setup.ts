@@ -1,6 +1,7 @@
 // Creates the tables (if they do not exist yet) and adds demo data to an empty database.
 // Run with: npm run db:setup
 import 'dotenv/config';
+import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { pool, query, queryOne } from './db.js';
 
@@ -111,13 +112,13 @@ async function addDemoData() {
   console.log('Demo data added. Sign in with admin@threadflow.com / password123');
 }
 
-async function main() {
+export async function setupDatabase() {
   await pool.query(TABLES);
   await addDemoData();
-  await pool.end();
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Allow running this file directly: npm run db:setup
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  await setupDatabase();
+  await pool.end();
+}

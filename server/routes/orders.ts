@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
-import { query, queryOne } from '../db.js';
+import { Query, query, queryOne, transaction } from '../db.js';
+import { RequestError } from '../errors.js';
 import { allow, AuthRequest } from '../auth.js';
 import { ORDER_COLUMNS, OrderRow, stageOf, withStage } from '../orders.js';
 
@@ -66,23 +67,32 @@ ordersRouter.post('/', allow('merchandiser'), async (req, res) => {
 // Records a shipment: adds to the shipped quantity (only pieces that passed QC can be shipped).
 ordersRouter.post('/:id/ship', allow('merchandiser'), async (req: AuthRequest, res) => {
   const quantity = Math.round(Number(req.body?.quantity));
-  const order = await queryOne<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" WHERE "id" = $1`, [req.params.id]);
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-
-  const available = order.passedQcQuantity - order.shippedQuantity;
   if (!(quantity > 0)) return res.status(400).json({ error: 'Quantity must be more than 0' });
-  if (quantity > available) {
-    return res.status(400).json({ error: `Only ${available} QC-passed pieces are ready to ship` });
-  }
 
-  const updated = { ...order, shippedQuantity: order.shippedQuantity + quantity };
-  await saveProgress(updated);
+  const updated = await transaction(async (q) => {
+    const order = await lockOrder(q, req.params.id);
+    if (!order) throw new RequestError(404, 'Order not found');
+
+    const available = order.passedQcQuantity - order.shippedQuantity;
+    if (quantity > available) throw new RequestError(400, `Only ${available} QC-passed pieces are ready to ship`);
+
+    const next = { ...order, shippedQuantity: order.shippedQuantity + quantity };
+    await saveProgress(q, next);
+    return next;
+  });
   res.json(withStage(updated));
 });
 
+// Reads an order and locks its row until the transaction ends, so two people saving at the same time
+// take turns instead of overwriting each other's quantities.
+export async function lockOrder(q: Query, id: unknown): Promise<OrderRow | undefined> {
+  const [order] = await q<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order" WHERE "id" = $1 FOR UPDATE`, [id]);
+  return order;
+}
+
 // Saves the quantities and keeps the stored status in step with them.
-export async function saveProgress(o: OrderRow) {
-  await query(
+export async function saveProgress(q: Query, o: OrderRow) {
+  await q(
     `UPDATE "Order" SET "completedQuantity" = $2, "passedQcQuantity" = $3, "shippedQuantity" = $4, "status" = $5
      WHERE "id" = $1`,
     [o.id, o.completedQuantity, o.passedQcQuantity, o.shippedQuantity, stageOf(o)],

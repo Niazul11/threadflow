@@ -1,5 +1,6 @@
 import express, { NextFunction, Request, Response } from 'express';
 import { query } from './db.js';
+import { RequestError } from './errors.js';
 import { authRouter, requireLogin } from './auth.js';
 import { buyersRouter } from './routes/buyers.js';
 import { ordersRouter } from './routes/orders.js';
@@ -28,6 +29,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Unexpected errors: log them and send a short message.
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof RequestError) return res.status(err.status).json({ error: err.message });
   console.error(err);
   res.status(500).json({ error: 'Something went wrong on the server' });
 });
