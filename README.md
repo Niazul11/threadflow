@@ -8,6 +8,7 @@ A web app for a garment export factory. Merchandisers book buyer orders, the pro
 
 [![Live demo](https://img.shields.io/badge/Live_demo-Open_app-0B6E64?style=for-the-badge&logo=vercel&logoColor=white&labelColor=555555)](https://threadflow-five.vercel.app)
 [![Portfolio](https://img.shields.io/badge/Portfolio-Md._Niazul_Islam_Naim-0D2F2C?style=for-the-badge&labelColor=555555)](https://niazulnaimportfolio.vercel.app)
+[![CI](https://img.shields.io/github/actions/workflow/status/Niazul11/threadflow/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Niazul11/threadflow/actions/workflows/ci.yml)
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
