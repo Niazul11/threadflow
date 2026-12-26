@@ -9,7 +9,7 @@ import { useToast } from '../lib/toast';
 import { Button, Card, Empty, ErrorText, inputClass, Loading, ResultBadge, Seam, StageBadge } from '../components/ui';
 
 export default function OrderDetails({ id, user }: { id: string; user: User }) {
-  const { data: order, error, reload } = useLoad<Details>(`/orders/${id}`);
+  const { data: order, error, reload } = useLoad<Details>(`/orders/${encodeURIComponent(id)}`);
   const canShip = user.role === 'admin' || user.role === 'merchandiser';
 
   return (
