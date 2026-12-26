@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarClock, Gauge } from 'lucide-react';
 import { useLoad } from '../useLoad';
 import type { Dashboard as DashboardData, DashboardOrder, Stage } from '../types';
 import { formatDate, formatMoney, formatNumber, percent } from '../format';
+import { useCountUp } from '../lib/motion';
 import { links } from '../lib/router';
 import { Card, Empty, ErrorText, Loading, PageHeader, StageBadge } from '../components/ui';
 
@@ -24,6 +25,10 @@ export default function Dashboard() {
       {!data ? <Loading rows={6} /> : <Content data={data} />}
     </>
   );
+}
+
+function CountUp({ value }: { value: number }) {
+  return <>{formatNumber(useCountUp(value))}</>;
 }
 
 function Content({ data }: { data: DashboardData }) {
@@ -49,11 +54,12 @@ function Content({ data }: { data: DashboardData }) {
         </div>
         <ol className="relative mt-8 grid grid-cols-2 gap-y-8 md:grid-cols-4">
           <span className="absolute top-[7px] right-[12%] left-[12%] hidden border-t-2 border-dashed border-loom-muted/40 md:block" aria-hidden />
-          {steps.map((s) => (
-            <li key={s.label} className="relative flex flex-col items-start md:items-center md:text-center">
+          <span className="sew absolute top-[7px] right-[12%] left-[12%] hidden border-t-2 border-dashed border-chalk md:block" aria-hidden />
+          {steps.map((s, i) => (
+            <li key={s.label} style={{ animationDelay: `${i * 0.35}s` }} className="rise relative flex flex-col items-start md:items-center md:text-center">
               <span className="h-4 w-4 rounded-full border-[3px] bg-loom" style={{ borderColor: s.color }} aria-hidden />
               <span className="mt-4 font-display text-3xl font-bold tabular-nums sm:text-4xl" style={{ fontStretch: '85%' }}>
-                {formatNumber(s.value)}
+                <CountUp value={s.value} />
               </span>
               <span className="mt-1 text-sm text-loom-muted">
                 {s.label}
@@ -71,7 +77,7 @@ function Content({ data }: { data: DashboardData }) {
             <Empty text="No orders yet." />
           ) : (
             <>
-              <div className="flex h-3 overflow-hidden rounded-full bg-sunken" aria-hidden>
+              <div className="sew flex h-3 overflow-hidden rounded-full bg-sunken" aria-hidden>
                 {data.stages.map((s) => (s.count > 0 ? <span key={s.stage} style={{ width: `${percent(s.count, total)}%`, background: STAGE_COLOR[s.stage] }} className="border-r-2 border-surface last:border-r-0" /> : null))}
               </div>
               <ul className="mt-5 divide-y divide-line">

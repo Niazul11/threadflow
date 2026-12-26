@@ -6,7 +6,7 @@ import { formatNumber, percent } from '../format';
 
 export function Card({ title, action, children, flush = false }: { title?: string; action?: ReactNode; children: ReactNode; flush?: boolean }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface">
+    <section className="rise rounded-2xl border border-line bg-surface">
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -105,7 +105,7 @@ export function Modal({ title, onClose, children, placement = 'center' }: { titl
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className={`relative flex w-full flex-col bg-surface shadow-2xl ${right ? 'h-full max-w-sm' : 'max-h-[92vh] max-w-2xl rounded-t-2xl sm:rounded-2xl'}`}
+        className={`relative flex w-full flex-col bg-surface shadow-2xl ${right ? 'slide-in h-full max-w-sm' : 'rise-fast max-h-[92vh] max-w-2xl rounded-t-2xl sm:rounded-2xl'}`}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="dialog-title" className="text-lg font-semibold">
@@ -166,9 +166,9 @@ export function Seam({ done, total, tone = 'brand', label }: { done: number; tot
   return (
     <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${formatNumber(done)} of ${formatNumber(total)} pieces, ${value}%`} className="relative h-3 w-full">
       <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-line" aria-hidden />
-      <span className="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: `${value}%`, background: color }} aria-hidden />
+      <span className="seam-line absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: `${value}%`, background: color }} aria-hidden />
       {value > 0 && value < 100 && (
-        <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-surface" style={{ left: `${value}%`, borderColor: color }} aria-hidden />
+        <span className="seam-knot absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-surface" style={{ left: `${value}%`, borderColor: color }} aria-hidden />
       )}
     </div>
   );

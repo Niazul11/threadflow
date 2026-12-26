@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { CSSProperties, FormEvent, useState } from 'react';
 import { Accessibility, Eye, EyeOff } from 'lucide-react';
 import { api, session } from '../api';
 import type { User } from '../types';
@@ -47,17 +47,22 @@ export default function Login({ onSignIn }: { onSignIn: (user: User) => void }) 
       <section className="relative hidden flex-col justify-between overflow-hidden bg-loom p-12 text-loom-ink lg:flex">
         <Logo />
         <div>
-          <h2 className="max-w-md text-4xl leading-[1.1] font-bold" style={{ fontStretch: '85%' }}>
+          <h2 className="rise max-w-md text-4xl leading-[1.1] font-bold" style={{ fontStretch: '85%' }}>
             Every buyer order, from booking to the shipping container.
           </h2>
           <ol className="mt-10 space-y-0">
             {STEPS.map((step, i) => (
-              <li key={step} className="flex items-stretch gap-4">
+              // A stitch runs down the thread and lights each step as it arrives.
+              <li key={step} style={{ '--at': `${0.6 + i * 1.1}s` } as CSSProperties} className="flex items-stretch gap-4">
                 <span className="flex flex-col items-center" aria-hidden>
-                  <span className="h-3.5 w-3.5 rounded-full border-[3px] border-chalk bg-loom" />
-                  {i < STEPS.length - 1 && <span className="w-0 flex-1 border-l-2 border-dashed border-loom-muted/50" />}
+                  <span className="step-knot h-3.5 w-3.5 rounded-full border-[3px] border-chalk bg-loom" />
+                  {i < STEPS.length - 1 && (
+                    <span className="relative w-0 flex-1 border-l-2 border-dashed border-loom-muted/50">
+                      <span className="step-thread absolute inset-y-0 -left-0.5 border-l-2 border-dashed border-chalk" />
+                    </span>
+                  )}
                 </span>
-                <span className="-mt-1 pb-6 text-loom-muted">{step}</span>
+                <span className="step-name -mt-1 pb-6 text-loom-ink">{step}</span>
               </li>
             ))}
           </ol>
@@ -75,7 +80,7 @@ export default function Login({ onSignIn }: { onSignIn: (user: User) => void }) 
           </Button>
         </div>
 
-        <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <main id="main" className="rise mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 id="page-title" tabIndex={-1} className="text-3xl font-bold">
             Sign in
           </h1>

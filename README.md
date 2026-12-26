@@ -53,6 +53,7 @@ Every signed-in user can see every page. The server checks the role before any c
 | **Production** | Record a day's output from a sewing line. Efficiency is produced pieces divided by the target. |
 | **Quality check** | Record a final inspection. A batch passes when 2.5% or fewer of the checked pieces are defective. |
 | **Shipment** | Ship pieces that have passed QC. The server never lets shipped pieces exceed passed pieces. |
+| **Motion** | Pages fade into each other, progress bars are sewn like a thread and totals count up. Plain CSS and the browser's own view transitions, no animation library. |
 | **Display settings** | Light, dark or device theme, three text sizes, high contrast and reduce motion. Saved on the device. |
 | **Keyboard friendly** | Skip link, visible focus, dialogs that keep focus inside and close with Esc, and a link for every page and order. |
 
@@ -114,6 +115,7 @@ The server also checks the numbers before saving:
 ```
 .
 ├── api/index.ts            # Vercel entry point, runs the Express app
+├── functions/api/          # for a copy on Cloudflare Pages: passes /api on to Vercel
 ├── server/
 │   ├── app.ts              # routes and error handler
 │   ├── auth.ts             # login, token check, role check
