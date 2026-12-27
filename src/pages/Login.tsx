@@ -119,7 +119,7 @@ export default function Login({ onSignIn }: { onSignIn: (user: User) => void }) 
 
           <div className="mt-10">
             <h2 className="text-sm font-semibold">Demo accounts</h2>
-            <p className="mt-1 text-sm text-muted">Each role sees different actions. The password for all three is password123.</p>
+            <p className="mt-1 text-sm text-muted">Each role sees different actions. Change anything you like, the demo starts fresh every day. The password for all three is password123.</p>
             <ul className="mt-3 space-y-2">
               {DEMO_ACCOUNTS.map((a) => (
                 <li key={a.email}>

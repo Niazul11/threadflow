@@ -160,3 +160,45 @@ test('an order that is sewn too slowly is shown as at risk everywhere', async ()
   await sew(190); // 200 a day finishes the other 800 in four days
   assert.equal(await inList(), false);
 });
+
+test('the public demo starts fresh every day, and only there', async () => {
+  const { refreshDemo } = await import('../server/demo.js');
+  const id = await orderWith('PO-VISITOR', {});
+  const tomorrow = factoryDate(new Date(Date.now() + 86_400_000));
+  const status = async () => (await call('GET', `/orders/${id}`, { token: tokens.admin })).status;
+
+  await refreshDemo(tomorrow);
+  assert.equal(await status(), 200); // a normal installation is never reset
+  process.env.DEMO_DAILY_RESET = 'on';
+  try {
+    await refreshDemo(factoryDate());
+    assert.equal(await status(), 200); // the same day keeps what visitors did
+    await Promise.all([refreshDemo(tomorrow), refreshDemo(tomorrow)]);
+  } finally {
+    delete process.env.DEMO_DAILY_RESET;
+  }
+  assert.equal(await status(), 404);
+  assert.equal((await query('SELECT 1 FROM "Order"')).length, 10);
+  assert.equal((await query('SELECT 1 FROM "User"')).length, 3);
+});
+
+test('the first reset of an older database keeps a copy and never empties an unknown table', async () => {
+  const { refreshDemo } = await import('../server/demo.js');
+  const later = (days: number) => factoryDate(new Date(Date.now() + days * 86_400_000));
+  const id = await orderWith('PO-OLD', {});
+  const count = async (table: string) => (await query(`SELECT 1 FROM "${table}"`)).length;
+  await query('DELETE FROM "DemoState"');
+  await query('CREATE TABLE "Invoice" ("orderId" TEXT REFERENCES "Order" ("id") ON DELETE CASCADE)');
+  await query('INSERT INTO "Invoice" VALUES ($1)', [id]);
+
+  process.env.DEMO_DAILY_RESET = 'on';
+  try {
+    await assert.rejects(refreshDemo(later(2)), /Invoice/);
+    assert.deepEqual([await count('Order'), await count('Invoice')], [11, 1]);
+    await query('DROP TABLE "Invoice"');
+    await refreshDemo(later(2));
+  } finally {
+    delete process.env.DEMO_DAILY_RESET;
+  }
+  assert.deepEqual([await count('Order'), await count('Order_before_demo')], [10, 11]);
+});
