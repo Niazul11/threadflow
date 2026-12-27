@@ -151,6 +151,8 @@ npm run db:setup            # creates the tables and demo data
 npm run dev                 # http://localhost:3000
 ```
 
+Your data is kept. Only the public demo is reset every day (`api/index.ts`).
+
 ## Tests
 
 The tests need a local PostgreSQL database whose name contains `test`. They wipe it first, so they refuse any other database.
@@ -159,7 +161,14 @@ The tests need a local PostgreSQL database whose name contains `test`. They wipe
 TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/threadflow_test npm test
 ```
 
-They start the real API and check login, the ship-date forecast, the limit on wrong passwords, roles, quantity rules and the quality check limit. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
+They start the real API and check login, the ship-date forecast, the limit on wrong passwords, roles, quantity rules, the quality check limit, the order history, the daily totals and the daily reset of the demo. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
+
+## Known limits
+
+- An entry cannot be edited or undone after it is saved.
+- Accounts are created in the database. There is no page to add a user or reset a password.
+- Prices are stored as floating point numbers. A system that sends invoices should use `NUMERIC`.
+- The count of wrong passwords is kept in memory, so each server instance counts on its own.
 
 ## Author
 
