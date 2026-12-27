@@ -23,11 +23,11 @@ A web app for a garment export factory. Merchandisers book buyer orders, the pro
 ---
 
 <p align="center">
-  <img src="docs/dashboard.png" alt="Dashboard in light mode with pieces ordered, sewn, passed QC and shipped" width="49%">
-  <img src="docs/dashboard-dark.png" alt="Dashboard in dark mode with late orders" width="49%">
+  <img src="docs/dashboard.png" alt="Dashboard in light mode with the pieces on the floor and a chart of the pieces sewn per day" width="49%">
+  <img src="docs/dashboard-dark.png" alt="Dashboard in dark mode" width="49%">
 </p>
 <p align="center">
-  <img src="docs/order-details.png" alt="Order page with progress lines for sewing, quality check and shipment" width="80%">
+  <img src="docs/order-details.png" alt="Order page with the ship-date forecast and progress lines" width="80%">
 </p>
 
 ## Try it
@@ -48,9 +48,10 @@ Try anything: the demo factory starts fresh every day, and its dates are counted
 
 | | |
 |---|---|
-| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, orders by stage, late orders, orders at risk of being late and shipments due in the next 30 days. |
+| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, a chart of the last 14 working days against the target, orders by stage, the latest activity, late orders, orders at risk of being late and shipments due in the next 30 days. |
 | **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage, search by PO, buyer or style, and export the rows on screen as a CSV file for Excel. |
-| **Order page** | All order details, progress lines for sewing, quality check and shipment, and the history of output and inspections. |
+| **Order page** | All order details, progress lines for sewing, quality check and shipment, and the list of output and inspections. |
+| **History** | Every order lists who created it, recorded output, checked or shipped pieces, and when. Each line is saved in the same transaction as the change itself. |
 | **Ship-date forecast** | From the sewing pace so far, each order page says on which day the sewing will end, how many pieces a day are needed, and whether that is in time. |
 | **Quick search** | Press Ctrl+K on any page to jump to an order or a page. |
 | **Production** | Record a day's output from a sewing line. Efficiency is produced pieces divided by the target. |

@@ -175,6 +175,10 @@ h3 {
 .sew {
   animation: sew 1.3s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both;
 }
+.grow {
+  transform-origin: bottom;
+  animation: grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
 .seam-line {
   animation: seam-line 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
@@ -194,6 +198,11 @@ h3 {
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
   }
 }
 @keyframes slide-in {

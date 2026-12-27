@@ -183,6 +183,19 @@ test('an order that is sewn too slowly is shown as at risk everywhere', async ()
   assert.equal(await inList(), false);
 });
 
+test('the dashboard adds up the output of each day, oldest first', async () => {
+  const orderId = await orderWith('PO-DAILY', {});
+  const sew = (date: string, producedPcs: number, lineCode: string) =>
+    call('POST', '/production/output', { token: tokens.supervisor, body: { orderId, producedPcs, targetPcs: 200, date, lineCode } });
+  await Promise.all([sew('2030-01-01', 100, 'LINE-A1'), sew('2030-01-01', 150, 'LINE-A2'), sew('2030-01-02', 90, 'LINE-A1')]);
+  const { daily } = (await call('GET', '/dashboard', { token: tokens.admin })).body;
+  assert.equal(daily.length, 14);
+  assert.deepEqual(daily.slice(-2), [
+    { date: '2030-01-01', produced: 250, target: 400 },
+    { date: '2030-01-02', produced: 90, target: 200 },
+  ]);
+});
+
 test('the public demo starts fresh every day, and only there', async () => {
   const { refreshDemo } = await import('../server/demo.js');
   const id = await orderWith('PO-VISITOR', {});
