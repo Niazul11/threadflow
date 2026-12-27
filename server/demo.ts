@@ -1,6 +1,10 @@
 // The demo factory. Every date is counted from today, so the demo always looks like a normal working day.
+import { describe, type ActivityKind } from './activity.js';
 import { transaction, type Query } from './db.js';
 import { factoryDate, stageOf } from './orders.js';
+
+// Raise this when the demo data itself changes, so a running demo does not wait for the next day.
+const VERSION = 2;
 
 const DAY = 86_400_000;
 export const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
@@ -31,14 +35,14 @@ interface Plan {
   ordered: number; // days from today, minus means in the past
   ships: number;
   sewing?: { from: number; perDay: number };
-  shipped?: number;
+  shipped?: [day: number, pieces: number][];
 }
 
 // One order for each situation the app can show.
 const PLANS: Plan[] = [
-  { buyer: 0, line: 0, style: ['NT-TS-101', 'Organic Cotton Crewneck Tee', 'Navy'], price: 3.92, quantity: 24000, ordered: -75, ships: -9, sewing: { from: -50, perDay: 1150 }, shipped: 24000 },
-  { buyer: 3, line: 4, style: ['BL-RP-040', 'Printed Kids Romper', 'Mint'], price: 4.35, quantity: 9000, ordered: -62, ships: -4, sewing: { from: -38, perDay: 490 }, shipped: 9000 },
-  { buyer: 2, line: 2, style: ['MA-PL-220', 'Pique Polo Shirt', 'White'], price: 6.15, quantity: 18000, ordered: -58, ships: 6, sewing: { from: -32, perDay: 830 }, shipped: 11000 },
+  { buyer: 0, line: 0, style: ['NT-TS-101', 'Organic Cotton Crewneck Tee', 'Navy'], price: 3.92, quantity: 24000, ordered: -75, ships: -9, sewing: { from: -50, perDay: 1150 }, shipped: [[-17, 14000], [-9, 10000]] },
+  { buyer: 3, line: 4, style: ['BL-RP-040', 'Printed Kids Romper', 'Mint'], price: 4.35, quantity: 9000, ordered: -62, ships: -4, sewing: { from: -38, perDay: 490 }, shipped: [[-4, 9000]] },
+  { buyer: 2, line: 2, style: ['MA-PL-220', 'Pique Polo Shirt', 'White'], price: 6.15, quantity: 18000, ordered: -58, ships: 6, sewing: { from: -32, perDay: 830 }, shipped: [[-11, 11000]] },
   { buyer: 4, line: 3, style: ['MO-CH-075', 'Stretch Chino Pants', 'Khaki'], price: 9.8, quantity: 7500, ordered: -47, ships: -2, sewing: { from: -21, perDay: 370 } }, // late
   { buyer: 1, line: 1, style: ['UA-HD-310', 'Brushed Fleece Pullover Hoodie', 'Charcoal'], price: 11.4, quantity: 12000, ordered: -45, ships: 9, sewing: { from: -20, perDay: 430 } }, // at risk
   { buyer: 0, line: 0, style: ['NT-LS-118', 'Long Sleeve Tee', 'Off White'], price: 4.6, quantity: 20000, ordered: -38, ships: 16, sewing: { from: -14, perDay: 1180 } },
@@ -57,6 +61,7 @@ const wave = (seed: number) => {
 export function demoData(today: string) {
   const sewing: Record<string, unknown>[] = [];
   const quality: Record<string, unknown>[] = [];
+  const activity: Record<string, unknown>[] = [];
 
   const orders = PLANS.map((plan, i) => {
     const [buyerId, buyerName] = BUYERS[plan.buyer];
@@ -64,17 +69,25 @@ export function demoData(today: string) {
     const [styleNumber, styleName, colorway] = plan.style;
     const orderDate = addDays(today, plan.ordered);
     const poNumber = `PO-${orderDate.slice(0, 4)}-${1041 + i}`;
+    const shipments = plan.shipped ?? [];
     let sewn = 0;
     let passed = 0;
+
+    // Factory time is six hours ahead of UTC. The minutes differ per order, so the times do not all look the same.
+    const log = (kind: ActivityKind, date: string, hour: string, person: string, text: string) =>
+      activity.push({ id: `ACT-${activity.length + 1}`, at: `${date}T${hour}:${12 + i * 4}:00+06:00`, kind, poNumber, person, text });
+    log('created', orderDate, '11', 'Farhana Akter', describe.created(plan.quantity));
 
     const inspect = (date: string, defectRate: number) => {
       const sampleSize = sewn - passed;
       if (sampleSize === 0) return;
       const totalDefects = Math.round(sampleSize * defectRate);
       const result = totalDefects / sampleSize <= 0.025 ? 'Pass' : 'Fail';
+      const inspector = i % 2 ? 'Nusrat Jahan' : 'Kabir Hossain';
+      log('checked', date, '18', inspector, describe.checked(sampleSize, totalDefects, result));
       quality.push({
         id: `QC-${i + 1}-${quality.length + 1}`, date, poNumber, lineCode: '', inspectionType: 'Final', sampleSize, totalDefects, result,
-        majorDefects: 0, minorDefects: 0, criticalDefects: 0, inspector: i % 2 ? 'Nusrat Jahan' : 'Kabir Hossain',
+        majorDefects: 0, minorDefects: 0, criticalDefects: 0, inspector,
       });
       if (result === 'Pass') passed += sampleSize - totalDefects;
     };
@@ -91,6 +104,7 @@ export function demoData(today: string) {
         }
         const pieces = Math.min(plan.quantity - sewn, Math.round((plan.sewing.perDay * (0.88 + 0.2 * wave(i * 100 + workday))) / 10) * 10);
         sewn += pieces;
+        log('sewn', date, '17', manager, describe.sewn(pieces, lineCode));
         sewing.push({
           id: `SEW-${i + 1}-${workday}`, date, lineCode, poNumber, styleNumber, hourlyOutputPcs: 0, totalDailyPcs: pieces, targetPcs,
           efficiencyPercentage: Math.round((pieces / targetPcs) * 1000) / 10, supervisor: manager,
@@ -100,9 +114,11 @@ export function demoData(today: string) {
       }
     }
 
+    for (const [day, pieces] of shipments) log('shipped', addDays(today, day), '10', 'Farhana Akter', describe.shipped(pieces));
+
     const order = {
       id: `ORD-${String(i + 1).padStart(3, '0')}`, poNumber, buyerId, buyerName, styleId: styleNumber, styleNumber, styleName, colorway, orderDate,
-      shipDate: addDays(today, plan.ships), totalQuantity: plan.quantity, completedQuantity: sewn, passedQcQuantity: passed, shippedQuantity: plan.shipped ?? 0,
+      shipDate: addDays(today, plan.ships), totalQuantity: plan.quantity, completedQuantity: sewn, passedQcQuantity: passed, shippedQuantity: shipments.reduce((total, [, pieces]) => total + pieces, 0),
       unitPrice: plan.price, currency: 'USD', totalAmount: Math.round(plan.quantity * plan.price * 100) / 100,
     };
     return { ...order, status: stageOf(order) };
@@ -116,6 +132,7 @@ export function demoData(today: string) {
     Order: orders,
     SewingEntry: sewing,
     QcInspection: quality,
+    Activity: activity,
   };
 }
 
@@ -126,7 +143,7 @@ export async function replaceDemoData(q: Query, today: string) {
     const columns = Object.keys(rows[0]).map((name) => `"${name}"`).join(', ');
     await q(`INSERT INTO "${table}" (${columns}) SELECT ${columns} FROM json_populate_recordset(NULL::"${table}", $1)`, [JSON.stringify(rows)]);
   }
-  await q('INSERT INTO "DemoState" ("id", "day") VALUES (1, $1) ON CONFLICT ("id") DO UPDATE SET "day" = $1', [today]);
+  await q('INSERT INTO "DemoState" ("id", "day") VALUES (1, $1) ON CONFLICT ("id") DO UPDATE SET "day" = $1', [`${today} v${VERSION}`]);
 }
 
 // The first reset keeps a copy of what was there, and stops if deleting would also empty a table it does not know.
@@ -150,7 +167,7 @@ export async function refreshDemo(today = factoryDate()) {
     await q('SELECT pg_advisory_xact_lock(1041)'); // two servers may wake up at the same moment
     const [state] = await q<{ day: string }>('SELECT "day" FROM "DemoState"');
     if (!state) await protectOldData(q);
-    if (state?.day !== today) await replaceDemoData(q, today);
+    if (state?.day !== `${today} v${VERSION}`) await replaceDemoData(q, today);
   });
   freshFor = today;
 }

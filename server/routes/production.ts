@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'crypto';
 import { query, queryOne, transaction } from '../db.js';
 import { RequestError } from '../errors.js';
+import { describe, logActivity } from '../activity.js';
 import { allow, AuthRequest } from '../auth.js';
 import { withStage } from '../orders.js';
 import { isDate, lockOrder, saveProgress } from './orders.js';
@@ -49,6 +50,7 @@ productionRouter.post('/output', allow('production'), async (req: AuthRequest, r
        VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9)`,
       [randomUUID(), date, lineCode, order.poNumber, order.styleNumber, producedPcs, targetPcs, efficiency, req.user!.name],
     );
+    await logActivity(q, 'sewn', order.poNumber, req.user!.name, describe.sewn(producedPcs, String(lineCode)));
 
     const next = { ...order, completedQuantity: order.completedQuantity + producedPcs };
     await saveProgress(q, next);
@@ -92,6 +94,7 @@ productionRouter.post('/quality', allow('production'), async (req: AuthRequest, 
        VALUES ($1, $2, $3, '', 'Final', $4, $5, $6, 0, 0, 0, $7)`,
       [randomUUID(), date, order.poNumber, checkedPcs, defectivePcs, result, req.user!.name],
     );
+    await logActivity(q, 'checked', order.poNumber, req.user!.name, describe.checked(checkedPcs, defectivePcs, result));
 
     // Only a passed batch counts; its defective pieces go back for repair.
     if (result === 'Fail') return order;

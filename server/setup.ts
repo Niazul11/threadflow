@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS "QcInspection" (
   "result" TEXT NOT NULL, "majorDefects" INTEGER NOT NULL, "minorDefects" INTEGER NOT NULL,
   "criticalDefects" INTEGER NOT NULL, "inspector" TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS "Activity" (
+  "id" TEXT PRIMARY KEY, "at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, "kind" TEXT NOT NULL,
+  "poNumber" TEXT NOT NULL, "person" TEXT NOT NULL, "text" TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS "Activity_order" ON "Activity" ("poNumber", "at");
+
 -- The day the demo data was made for, see demo.ts
 CREATE TABLE IF NOT EXISTS "DemoState" ("id" INTEGER PRIMARY KEY, "day" TEXT NOT NULL);
 `;

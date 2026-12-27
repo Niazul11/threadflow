@@ -106,6 +106,28 @@ test('sewing entries saved at the same moment are all counted', async () => {
   assert.equal((await read(orderId)).completedQuantity, 400);
 });
 
+test('the history says who did what, and leaves out what was refused', async () => {
+  const { body } = await call('POST', '/orders', { token: tokens.merchandiser, body: { ...newOrder, poNumber: 'PO-HISTORY' } });
+  const orderId = body.id;
+  const sew = (producedPcs: number) =>
+    call('POST', '/production/output', { token: tokens.supervisor, body: { orderId, producedPcs, targetPcs: 900, date: '2026-12-10', lineCode: 'LINE-A1' } });
+  await sew(1000);
+  await sew(1); // refused, the order is complete
+  await call('POST', '/production/quality', { token: tokens.supervisor, body: { orderId, checkedPcs: 1000, defectivePcs: 10, date: '2026-12-11' } });
+  await call('POST', `/orders/${orderId}/ship`, { token: tokens.admin, body: { quantity: 990 } });
+  await call('POST', `/orders/${orderId}/ship`, { token: tokens.admin, body: { quantity: 1 } }); // refused, nothing is ready
+
+  const lines = (await read(orderId)).history.map((a: { person: string; text: string }) => `${a.person}: ${a.text}`);
+  assert.deepEqual(lines, [
+    'Tareq Rahman: Shipped 990 pieces',
+    'Kabir Hossain: Checked 1,000 pieces, 10 defective, passed',
+    'Kabir Hossain: Recorded 1,000 pieces sewn on LINE-A1',
+    'Farhana Akter: Created the order for 1,000 pieces',
+  ]);
+  const dashboard = await call('GET', '/dashboard', { token: tokens.admin });
+  assert.equal(dashboard.body.activity[0].poNumber, 'PO-HISTORY');
+});
+
 test('broken JSON is the sender\'s mistake, not a server error', async () => {
   const { status } = await call('POST', '/auth/login', { raw: '{"email":' });
   assert.equal(status, 400);

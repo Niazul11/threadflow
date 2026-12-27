@@ -71,10 +71,20 @@ export interface Forecast {
   atRisk: boolean;
 }
 
+export interface Activity {
+  id: string;
+  at: string;
+  kind: 'created' | 'sewn' | 'checked' | 'shipped';
+  poNumber: string;
+  person: string;
+  text: string;
+}
+
 export interface OrderDetails extends Order {
   forecast: Forecast | null;
   production: OutputEntry[];
   quality: QualityCheck[];
+  history: Activity[];
 }
 
 export type DashboardOrder = Order & { finishDate: string | null };
@@ -90,6 +100,7 @@ export interface Dashboard {
   riskyOrders: DashboardOrder[];
   upcoming: DashboardOrder[];
   stages: { stage: Stage; count: number }[];
+  activity: (Activity & { orderId: string })[];
 }
 
 export interface Line {

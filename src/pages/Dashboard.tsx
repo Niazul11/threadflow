@@ -4,6 +4,7 @@ import type { Dashboard as DashboardData, DashboardOrder, Stage } from '../types
 import { formatDate, formatMoney, formatNumber, percent } from '../format';
 import { useCountUp } from '../lib/motion';
 import { links } from '../lib/router';
+import { ActivityLine } from '../components/History';
 import { Card, Empty, ErrorText, Loading, PageHeader, StageBadge } from '../components/ui';
 
 const STAGE_COLOR: Record<Stage, string> = {
@@ -72,30 +73,41 @@ function Content({ data }: { data: DashboardData }) {
       </section>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_1.2fr]">
-        <Card title="Orders by stage">
-          {total === 0 ? (
-            <Empty text="No orders yet." />
-          ) : (
-            <>
-              <div className="sew flex h-3 overflow-hidden rounded-full bg-sunken" aria-hidden>
-                {data.stages.map((s) => (s.count > 0 ? <span key={s.stage} style={{ width: `${percent(s.count, total)}%`, background: STAGE_COLOR[s.stage] }} className="border-r-2 border-surface last:border-r-0" /> : null))}
-              </div>
-              <ul className="mt-5 divide-y divide-line">
-                {data.stages.map((s) => (
-                  <li key={s.stage} className="flex items-center justify-between py-2.5 text-sm">
-                    <span className="flex items-center gap-2.5">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: STAGE_COLOR[s.stage] }} aria-hidden />
-                      {s.stage}
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {s.count} <span className="font-normal text-muted">{s.count === 1 ? 'order' : 'orders'}</span>
-                    </span>
-                  </li>
+        <div className="space-y-6">
+          <Card title="Orders by stage">
+            {total === 0 ? (
+              <Empty text="No orders yet." />
+            ) : (
+              <>
+                <div className="sew flex h-3 overflow-hidden rounded-full bg-sunken" aria-hidden>
+                  {data.stages.map((s) => (s.count > 0 ? <span key={s.stage} style={{ width: `${percent(s.count, total)}%`, background: STAGE_COLOR[s.stage] }} className="border-r-2 border-surface last:border-r-0" /> : null))}
+                </div>
+                <ul className="mt-5 divide-y divide-line">
+                  {data.stages.map((s) => (
+                    <li key={s.stage} className="flex items-center justify-between py-2.5 text-sm">
+                      <span className="flex items-center gap-2.5">
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: STAGE_COLOR[s.stage] }} aria-hidden />
+                        {s.stage}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {s.count} <span className="font-normal text-muted">{s.count === 1 ? 'order' : 'orders'}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Card>
+          {data.activity.length > 0 && (
+            <Card title="Latest activity">
+              <ol className="-my-3 divide-y divide-line">
+                {data.activity.map((a) => (
+                  <ActivityLine key={a.id} entry={a} orderId={a.orderId} />
                 ))}
-              </ul>
-            </>
+              </ol>
+            </Card>
           )}
-        </Card>
+        </div>
 
         <div className="space-y-6">
           {data.lateOrders.length > 0 && (

@@ -6,6 +6,7 @@ import type { Forecast, OrderDetails as Details, User } from '../types';
 import { formatDate, formatMoney, formatNumber, percent } from '../format';
 import { links } from '../lib/router';
 import { useToast } from '../lib/toast';
+import { History } from '../components/History';
 import { Button, Card, Empty, ErrorText, inputClass, Loading, ResultBadge, Seam, StageBadge } from '../components/ui';
 
 export default function OrderDetails({ id, user }: { id: string; user: User }) {
@@ -67,7 +68,7 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <Card title="Sewing output" flush>
               {order.production.length === 0 ? (
                 <Empty text="No sewing output recorded yet." />
@@ -95,36 +96,39 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
               )}
             </Card>
 
-            <Card title="Quality checks" flush>
-              {order.quality.length === 0 ? (
-                <Empty text="No quality checks yet." />
-              ) : (
-                <div className="overflow-x-auto px-5 pt-4 pb-1">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th className="text-right">Checked</th>
-                        <th className="text-right">Defective</th>
-                        <th>Result</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {order.quality.map((q) => (
-                        <tr key={q.id}>
-                          <td>{formatDate(q.date)}</td>
-                          <td className="text-right">{formatNumber(q.checkedPcs)}</td>
-                          <td className="text-right">{formatNumber(q.defectivePcs)}</td>
-                          <td>
-                            <ResultBadge result={q.result} />
-                          </td>
+            <div className="space-y-6">
+              <Card title="Quality checks" flush>
+                {order.quality.length === 0 ? (
+                  <Empty text="No quality checks yet." />
+                ) : (
+                  <div className="overflow-x-auto px-5 pt-4 pb-1">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th className="text-right">Checked</th>
+                          <th className="text-right">Defective</th>
+                          <th>Result</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Card>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {order.quality.map((q) => (
+                          <tr key={q.id}>
+                            <td>{formatDate(q.date)}</td>
+                            <td className="text-right">{formatNumber(q.checkedPcs)}</td>
+                            <td className="text-right">{formatNumber(q.defectivePcs)}</td>
+                            <td>
+                              <ResultBadge result={q.result} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+              <History entries={order.history} />
+            </div>
           </div>
         </div>
       )}
