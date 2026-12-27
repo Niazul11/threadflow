@@ -125,6 +125,8 @@ The server also checks the numbers before saving:
 │   ├── db.ts               # PostgreSQL connection
 │   ├── orders.ts           # stage and late logic
 │   ├── forecast.ts         # will the sewing end before the ship date?
+│   ├── demo.ts             # the demo factory, counted from today
+│   ├── activity.ts         # the history: who did what, and when
 │   ├── setup.ts            # creates tables and demo data
 │   └── routes/             # buyers, orders, production + quality, dashboard
 └── src/

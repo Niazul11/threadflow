@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { latestActivity } from '../activity.js';
 import { query } from '../db.js';
 import { forecastOf, loadPaces } from '../forecast.js';
 import { factoryDate, ORDER_COLUMNS, OrderRow, withStage } from '../orders.js';
@@ -6,7 +7,11 @@ import { factoryDate, ORDER_COLUMNS, OrderRow, withStage } from '../orders.js';
 export const dashboardRouter = Router();
 
 dashboardRouter.get('/', async (_req, res) => {
-  const [rows, paces] = await Promise.all([query<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order"`), loadPaces()]);
+  const [rows, paces, activity] = await Promise.all([
+    query<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order"`),
+    loadPaces(),
+    latestActivity(6),
+  ]);
   const orders = rows.map((o) => {
     const forecast = forecastOf(o, paces.get(o.poNumber));
     return { ...withStage(o), atRisk: forecast?.atRisk ?? false, finishDate: forecast?.finishDate ?? null };
@@ -33,5 +38,6 @@ dashboardRouter.get('/', async (_req, res) => {
     riskyOrders: open.filter((o) => o.atRisk),
     upcoming: open.filter((o) => o.shipDate >= today && o.shipDate <= in30Days),
     stages,
+    activity,
   });
 });

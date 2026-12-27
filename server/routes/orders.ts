@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'crypto';
 import { Query, query, queryOne, transaction } from '../db.js';
 import { RequestError } from '../errors.js';
+import { describe, logActivity, orderActivity } from '../activity.js';
 import { allow, AuthRequest } from '../auth.js';
 import { forecastOf, loadPaces } from '../forecast.js';
 import { ORDER_COLUMNS, OrderRow, stageOf, withStage } from '../orders.js';
@@ -32,15 +33,16 @@ ordersRouter.get('/:id', async (req, res) => {
      FROM "QcInspection" WHERE "poNumber" = $1 ORDER BY "date" DESC`,
     [order.poNumber],
   );
+  const history = await orderActivity(order.poNumber);
   const pace = {
     pieces: production.reduce((sum, p) => sum + p.producedPcs, 0),
     days: new Set(production.map((p) => p.date)).size,
   };
   const forecast = forecastOf(order, pace);
-  res.json({ ...withStage(order), atRisk: forecast?.atRisk ?? false, forecast, production, quality });
+  res.json({ ...withStage(order), atRisk: forecast?.atRisk ?? false, forecast, production, quality, history });
 });
 
-ordersRouter.post('/', allow('merchandiser'), async (req, res) => {
+ordersRouter.post('/', allow('merchandiser'), async (req: AuthRequest, res) => {
   const body = req.body ?? {};
   const poNumber = String(body.poNumber ?? '').trim().toUpperCase();
   const styleNumber = String(body.styleNumber ?? '').trim().toUpperCase();
@@ -62,15 +64,19 @@ ordersRouter.post('/', allow('merchandiser'), async (req, res) => {
   if (!buyer) return res.status(400).json({ error: 'Please choose a buyer' });
 
   const totalAmount = Math.round(totalQuantity * unitPrice * 100) / 100;
-  const [order] = await query<OrderRow>(
-    `INSERT INTO "Order" ("id", "poNumber", "buyerId", "buyerName", "styleId", "styleNumber", "styleName", "colorway",
-       "orderDate", "shipDate", "totalQuantity", "unitPrice", "currency", "totalAmount", "status")
-     VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11, 'USD', $12, 'Pending')
-     ON CONFLICT ("poNumber") DO NOTHING
-     RETURNING ${ORDER_COLUMNS}`,
-    [randomUUID(), poNumber, buyer.id, buyer.name, styleNumber, styleName, colorway, orderDate, shipDate,
-      totalQuantity, unitPrice, totalAmount],
-  );
+  const order = await transaction(async (q) => {
+    const [created] = await q<OrderRow>(
+      `INSERT INTO "Order" ("id", "poNumber", "buyerId", "buyerName", "styleId", "styleNumber", "styleName", "colorway",
+         "orderDate", "shipDate", "totalQuantity", "unitPrice", "currency", "totalAmount", "status")
+       VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11, 'USD', $12, 'Pending')
+       ON CONFLICT ("poNumber") DO NOTHING
+       RETURNING ${ORDER_COLUMNS}`,
+      [randomUUID(), poNumber, buyer.id, buyer.name, styleNumber, styleName, colorway, orderDate, shipDate,
+        totalQuantity, unitPrice, totalAmount],
+    );
+    if (created) await logActivity(q, 'created', created.poNumber, req.user!.name, describe.created(totalQuantity));
+    return created;
+  });
   // No row back means the PO number is already used, even when two people save it at the same moment.
   if (!order) return res.status(400).json({ error: 'This PO number already exists' });
   res.status(201).json(withStage(order));
@@ -90,6 +96,7 @@ ordersRouter.post('/:id/ship', allow('merchandiser'), async (req: AuthRequest, r
 
     const next = { ...order, shippedQuantity: order.shippedQuantity + quantity };
     await saveProgress(q, next);
+    await logActivity(q, 'shipped', order.poNumber, req.user!.name, describe.shipped(quantity));
     return next;
   });
   res.json(withStage(updated));
