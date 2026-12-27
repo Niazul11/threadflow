@@ -7,10 +7,13 @@ import { factoryDate, ORDER_COLUMNS, OrderRow, withStage } from '../orders.js';
 export const dashboardRouter = Router();
 
 dashboardRouter.get('/', async (_req, res) => {
-  const [rows, paces, activity] = await Promise.all([
+  const [rows, paces, activity, daily] = await Promise.all([
     query<OrderRow>(`SELECT ${ORDER_COLUMNS} FROM "Order"`),
     loadPaces(),
     latestActivity(6),
+    // The last 14 days on which something was sewn, so holidays leave no gaps.
+    query(`SELECT "date", SUM("totalDailyPcs")::int AS "produced", SUM("targetPcs")::int AS "target"
+           FROM "SewingEntry" GROUP BY "date" ORDER BY "date" DESC LIMIT 14`),
   ]);
   const orders = rows.map((o) => {
     const forecast = forecastOf(o, paces.get(o.poNumber));
@@ -39,5 +42,6 @@ dashboardRouter.get('/', async (_req, res) => {
     upcoming: open.filter((o) => o.shipDate >= today && o.shipDate <= in30Days),
     stages,
     activity,
+    daily: daily.reverse(),
   });
 });

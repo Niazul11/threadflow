@@ -87,6 +87,12 @@ export interface OrderDetails extends Order {
   history: Activity[];
 }
 
+export interface DailyOutput {
+  date: string;
+  produced: number;
+  target: number;
+}
+
 export type DashboardOrder = Order & { finishDate: string | null };
 
 export interface Dashboard {
@@ -100,6 +106,7 @@ export interface Dashboard {
   riskyOrders: DashboardOrder[];
   upcoming: DashboardOrder[];
   stages: { stage: Stage; count: number }[];
+  daily: DailyOutput[];
   activity: (Activity & { orderId: string })[];
 }
 

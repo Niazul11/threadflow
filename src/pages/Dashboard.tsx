@@ -5,6 +5,7 @@ import { formatDate, formatMoney, formatNumber, percent } from '../format';
 import { useCountUp } from '../lib/motion';
 import { links } from '../lib/router';
 import { ActivityLine } from '../components/History';
+import { OutputChart } from '../components/OutputChart';
 import { Card, Empty, ErrorText, Loading, PageHeader, StageBadge } from '../components/ui';
 
 const STAGE_COLOR: Record<Stage, string> = {
@@ -71,6 +72,8 @@ function Content({ data }: { data: DashboardData }) {
           ))}
         </ol>
       </section>
+
+      {data.daily.length > 1 && <OutputChart days={data.daily} />}
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_1.2fr]">
         <div className="space-y-6">
