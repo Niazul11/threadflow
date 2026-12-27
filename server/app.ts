@@ -1,6 +1,8 @@
 import express, { NextFunction, Request, Response } from 'express';
 import { query } from './db.js';
+import { refreshDemo } from './demo.js';
 import { RequestError } from './errors.js';
+import { ensureDatabase } from './setup.js';
 import { authRouter, requireLogin } from './auth.js';
 import { buyersRouter } from './routes/buyers.js';
 import { ordersRouter } from './routes/orders.js';
@@ -11,6 +13,13 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // one proxy (Vercel) sits in front, so req.ip is the visitor's address
 app.use(express.json());
+
+// Make sure the tables exist, and the demo data is from today, before any API request runs.
+app.use('/api', async (_req, _res, next) => {
+  await ensureDatabase();
+  await refreshDemo().catch((err) => console.error('The demo data was not renewed:', err)); // the old data still works
+  next();
+});
 
 // Quick check that the server and database are up.
 app.get('/api/health', async (_req, res) => {

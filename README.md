@@ -42,6 +42,8 @@ Open the [live demo](https://threadflow.niajulnaim.workers.dev) and choose a rol
 
 Every signed-in user can see every page. The server checks the role before any change is saved.
 
+Try anything: the demo factory starts fresh every day, and its dates are counted from today (`server/demo.ts`).
+
 ## Features
 
 | | |
