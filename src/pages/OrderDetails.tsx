@@ -9,15 +9,17 @@ import { useToast } from '../lib/toast';
 import { History } from '../components/History';
 import { Button, Card, Empty, ErrorText, inputClass, Loading, ResultBadge, Seam, StageBadge } from '../components/ui';
 
-export default function OrderDetails({ id, user }: { id: string; user: User }) {
+export default function OrderDetails({ id, user, panel = false }: { id: string; user: User; panel?: boolean }) {
   const { data: order, error, reload } = useLoad<Details>(`/orders/${encodeURIComponent(id)}`);
   const canShip = user.role === 'admin' || user.role === 'merchandiser';
 
   return (
     <>
-      <a href={links.page('orders')} data-plain className="mb-4 inline-flex items-center gap-1 rounded-lg text-sm font-medium text-muted hover:text-ink">
-        <ChevronLeft size={16} aria-hidden /> All orders
-      </a>
+      {!panel && (
+        <a href={links.page('orders')} data-plain className="mb-4 inline-flex items-center gap-1 rounded-lg text-sm font-medium text-muted hover:text-ink">
+          <ChevronLeft size={16} aria-hidden /> All orders
+        </a>
+      )}
       <ErrorText message={error} />
 
       {!order ? (
@@ -26,10 +28,12 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
         <div className="space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 id="page-title" tabIndex={-1} className="text-3xl font-bold sm:text-[2.1rem]">
-                {order.poNumber}
-              </h1>
-              <p className="mt-1 text-muted">
+              {!panel && (
+                <h1 id="page-title" tabIndex={-1} className="text-3xl font-semibold sm:text-[2.1rem]">
+                  {order.poNumber}
+                </h1>
+              )}
+              <p className={panel ? 'text-base font-medium' : 'mt-1 text-muted'}>
                 {order.styleName} for {order.buyerName}
               </p>
             </div>
@@ -49,7 +53,7 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
 
           {order.forecast && <ForecastPanel forecast={order.forecast} shipDate={order.shipDate} />}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <div className={`grid grid-cols-1 gap-6 ${panel ? '' : 'lg:grid-cols-[1.4fr_1fr]'}`}>
             <Card title="Progress">
               <div className="space-y-6">
                 <Step label="Sewn" done={order.completedQuantity} total={order.totalQuantity} tone="warn" />
@@ -68,7 +72,7 @@ export default function OrderDetails({ id, user }: { id: string; user: User }) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className={`grid grid-cols-1 items-start gap-6 ${panel ? '' : 'lg:grid-cols-2'}`}>
             <Card title="Sewing output" flush>
               {order.production.length === 0 ? (
                 <Empty text="No sewing output recorded yet." />
@@ -169,7 +173,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs font-medium text-muted">{label}</dt>
-      <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums">{value}</dd>
+      <dd className="mt-0.5 font-display text-2xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -189,7 +193,7 @@ function Step({ label, done, total, tone }: { label: string; done: number; total
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-sm font-semibold">{label}</span>
         <span className="text-sm text-muted tabular-nums">
-          <span className="font-display text-lg font-bold text-ink">{formatNumber(done)}</span> of {formatNumber(total)}, {percent(done, total)}%
+          <span className="font-display text-lg font-semibold text-ink">{formatNumber(done)}</span> of {formatNumber(total)}, {percent(done, total)}%
         </span>
       </div>
       <Seam done={done} total={total} tone={tone} label={label} />
@@ -222,7 +226,7 @@ function ShipForm({ orderId, ready, onShipped }: { orderId: string; ready: numbe
       ) : (
         <form onSubmit={submit} className="space-y-3">
           <p className="text-sm">
-            <span className="font-display text-2xl font-bold">{formatNumber(ready)}</span> <span className="text-muted">pieces passed QC and are ready to ship.</span>
+            <span className="font-display text-2xl font-semibold">{formatNumber(ready)}</span> <span className="text-muted">pieces passed QC and are ready to ship.</span>
           </p>
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold">Pieces to ship</span>

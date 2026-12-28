@@ -14,3 +14,16 @@ export const percent = (part: number, whole: number) => (whole > 0 ? Math.min(10
 
 // Today's date in the factory (Bangladesh), as YYYY-MM-DD for date inputs.
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+
+const factoryDay = (at: Date) => at.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+
+// "Today", "Yesterday" or the date, for a day written as YYYY-MM-DD.
+export function dayName(day: string) {
+  if (day === today()) return 'Today';
+  return day === factoryDay(new Date(Date.now() - 24 * 60 * 60 * 1000)) ? 'Yesterday' : formatDate(day);
+}
+
+export const dayOf = (iso: string) => factoryDay(new Date(iso));
+
+export const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' });

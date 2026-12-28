@@ -2,8 +2,9 @@ import { FormEvent, useState } from 'react';
 import { api } from '../api';
 import { useLoad } from '../useLoad';
 import type { Order, QualityCheck, User } from '../types';
-import { formatDate, formatNumber, today } from '../format';
-import { Button, Card, Empty, ErrorText, Field, inputClass, Loading, PageHeader, ResultBadge } from '../components/ui';
+import { formatNumber, today } from '../format';
+import { DayRows } from '../components/DayRows';
+import { Button, Card, ErrorText, Field, inputClass, PageHeader, ResultBadge } from '../components/ui';
 
 // Same rule as the server: a batch passes when at most 2.5% of checked pieces are defective.
 const MAX_DEFECT_RATE = 2.5;
@@ -23,42 +24,31 @@ export default function Quality({ user }: { user: User }) {
           </div>
         )}
         <div className={canRecord ? 'lg:col-span-2' : 'lg:col-span-3'}>
-          <Card title="Recent checks">
-            {!checks ? (
-              <Loading />
-            ) : checks.length === 0 ? (
-              <Empty text="No quality checks yet." />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>PO</th>
+          <DayRows
+            title="Recent checks"
+            empty="No quality checks yet."
+            entries={checks}
+            head={
+              <>
+                <th>PO</th>
                       <th className="text-right">Checked</th>
                       <th className="text-right">Defective</th>
                       <th>Inspector</th>
                       <th>Result</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {checks.map((c) => (
-                      <tr key={c.id}>
-                        <td >{formatDate(c.date)}</td>
-                        <td >{c.poNumber}</td>
+              </>
+            }
+            row={(c) => (
+              <>
+                <td>{c.poNumber}</td>
                         <td className="text-right">{formatNumber(c.checkedPcs)}</td>
                         <td className="text-right">{formatNumber(c.defectivePcs)}</td>
-                        <td >{c.inspector}</td>
-                        <td >
+                        <td>{c.inspector}</td>
+                        <td>
                           <ResultBadge result={c.result} />
                         </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              </>
             )}
-          </Card>
+          />
         </div>
       </div>
     </>
