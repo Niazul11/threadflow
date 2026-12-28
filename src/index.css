@@ -4,7 +4,7 @@
    theme and contrast settings below, so no component needs its own dark-mode classes. */
 @theme inline {
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Archivo Variable", "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
 
   --color-canvas: var(--tf-canvas);
   --color-surface: var(--tf-surface);
@@ -32,21 +32,24 @@
 }
 
 :root {
-  --tf-canvas: #f1f4f3;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tf-progress: #c4841d;
+  --tf-card-shadow: 0 1px 2px rgb(23 25 28 / 0.04), 0 6px 20px -8px rgb(23 25 28 / 0.08);
+  --tf-canvas: #f6f7f8;
   --tf-surface: #ffffff;
-  --tf-sunken: #e7ecea;
-  --tf-ink: #182624;
-  --tf-muted: #55625f;
-  --tf-line: #d4dcd9;
-  --tf-brand: #0b6e64;
-  --tf-brand-strong: #08564e;
-  --tf-brand-soft: #dcefeb;
+  --tf-sunken: #eceeef;
+  --tf-ink: #17191c;
+  --tf-muted: #30353b;
+  --tf-line: #e2e5e8;
+  --tf-brand: #1a7549;
+  --tf-brand-strong: #125c38;
+  --tf-brand-soft: #e0f1e7;
   --tf-on-brand: #ffffff;
-  --tf-loom: #0d2f2c;
-  --tf-loom-raised: #174541;
-  --tf-loom-ink: #e5f2ef;
-  --tf-loom-muted: #9dbcb6;
-  --tf-chalk: #e0567f;
+  --tf-loom: #17191c;
+  --tf-loom-raised: #2a2e33;
+  --tf-loom-ink: #f1f2f3;
+  --tf-loom-muted: #c4c9cf;
+  --tf-chalk: #5fc48d;
   --tf-ok: #1c7a46;
   --tf-ok-soft: #dff3e7;
   --tf-warn: #925f00;
@@ -59,18 +62,20 @@
 }
 
 [data-theme="dark"] {
-  --tf-canvas: #0c1615;
-  --tf-surface: #13201f;
-  --tf-sunken: #1b2b29;
-  --tf-ink: #e4eeec;
-  --tf-muted: #9fb2ae;
-  --tf-line: #29403d;
-  --tf-brand: #4fc3b4;
-  --tf-brand-strong: #79d6ca;
-  --tf-brand-soft: #173c38;
-  --tf-on-brand: #062320;
-  --tf-loom: #091d1b;
-  --tf-loom-raised: #143431;
+  --tf-progress: #e9b44c;
+  --tf-card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --tf-canvas: #121416;
+  --tf-surface: #191c1f;
+  --tf-sunken: #25292d;
+  --tf-ink: #e6e8ea;
+  --tf-muted: #c4c9cf;
+  --tf-line: #2d3136;
+  --tf-brand: #5fc48d;
+  --tf-brand-strong: #82d6a8;
+  --tf-brand-soft: #1b3328;
+  --tf-on-brand: #0d1f16;
+  --tf-loom: #191c1f;
+  --tf-loom-raised: #2d3136;
   --tf-ok: #5fd18f;
   --tf-ok-soft: #173326;
   --tf-warn: #f2c15a;
@@ -83,14 +88,14 @@
 }
 
 [data-contrast="high"] {
-  --tf-muted: #2b3836;
-  --tf-line: #788b87;
-  --tf-brand: #04554d;
+  --tf-muted: #17191c;
+  --tf-line: #7d858e;
+  --tf-brand: #125233;
 }
 [data-contrast="high"][data-theme="dark"] {
-  --tf-muted: #d2e0dd;
-  --tf-line: #6f8985;
-  --tf-brand: #7ee0d3;
+  --tf-muted: #eceef0;
+  --tf-line: #757d86;
+  --tf-brand: #8fe0b4;
 }
 [data-contrast="high"] a:not([data-plain]) {
   text-decoration: underline;
@@ -112,7 +117,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-stretch: 92%;
+  letter-spacing: -0.01em;
 }
 
 @layer base {
@@ -158,41 +163,20 @@ h3 {
   }
 }
 
-/* Motion. Pages fade into each other, cards rise, and threads are sewn from left to right. */
+/* Motion, kept light: a short page fade, chart bars that rise once, and numbers that count up. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.22s;
-}
-.rise {
-  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-duration: 0.24s;
 }
 .rise-fast {
   animation: rise 0.22s ease-out backwards;
 }
 .slide-in {
-  animation: slide-in 0.25s ease-out backwards;
-}
-.sew {
-  animation: sew 1.3s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both;
+  animation: slide-in 0.42s var(--ease) backwards;
 }
 .grow {
   transform-origin: bottom;
-  animation: grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-.seam-line {
-  animation: seam-line 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-.seam-knot {
-  animation: seam-knot 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-.step-knot {
-  animation: step-knot 0.4s ease-out var(--at) both;
-}
-.step-thread {
-  animation: step-thread 1.1s linear var(--at) both;
-}
-.step-name {
-  animation: step-name 0.4s ease-out var(--at) both;
+  animation: grow 0.8s var(--ease) backwards;
 }
 @keyframes rise {
   from {
@@ -210,43 +194,6 @@ h3 {
     transform: translateX(100%);
   }
 }
-@keyframes sew {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes seam-line {
-  from {
-    width: 0;
-  }
-}
-@keyframes seam-knot {
-  from {
-    left: 0;
-  }
-}
-@keyframes step-knot {
-  to {
-    background: var(--tf-chalk);
-  }
-}
-@keyframes step-thread {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes step-name {
-  from {
-    color: var(--tf-loom-muted);
-  }
-}
-
 [data-motion="reduce"] *,
 [data-motion="reduce"] *::before,
 [data-motion="reduce"] *::after {
@@ -263,4 +210,94 @@ h3 {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Small answers to the mouse: quick, and only colour, so nothing moves or slows down. */
+button,
+a,
+tr,
+input,
+select {
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s, scale 0.18s;
+}
+
+.card {
+  box-shadow: var(--tf-card-shadow);
+}
+/* Every page keeps the scrollbar's place, also while a panel is open, so the bar on top never moves. */
+html {
+  overflow-y: scroll;
+}
+html.locked {
+  overflow: hidden;
+}
+html.locked body {
+  padding-right: var(--scrollbar);
+}
+html.locked header {
+  margin-right: calc(-1 * var(--scrollbar));
+  padding-right: var(--scrollbar);
+}
+/* Sections settle in one after another. Only opacity and transform move, so it stays smooth. */
+#main section,
+#main dl {
+  animation: settle 0.5s var(--ease) backwards;
+}
+#main .space-y-6 > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+#main .space-y-6 > :nth-child(3) section {
+  animation-delay: 0.12s;
+}
+.fill {
+  transform-origin: left;
+  animation: fill 0.8s var(--ease) backwards;
+}
+.drop {
+  transform-origin: top right;
+  animation: drop 0.18s var(--ease) backwards;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.fade-in {
+  animation: fade 0.25s ease-out backwards;
+}
+.slide-in-left {
+  animation: slide-in-left 0.42s var(--ease) backwards;
+}
+.closing .fade-in {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.closing [role='dialog'] {
+  opacity: 0;
+  transition: transform 0.2s ease-in, opacity 0.2s ease-in;
+}
+.closing .slide-in {
+  transform: translateX(40%);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
 }

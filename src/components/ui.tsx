@@ -1,12 +1,13 @@
 // Shared building blocks used by every page.
-import { ButtonHTMLAttributes, ReactNode, useEffect, useRef } from 'react';
+import { ButtonHTMLAttributes, ReactNode, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { Stage } from '../types';
 import { formatNumber, percent } from '../format';
+import { reducedMotion } from '../lib/motion';
 
 export function Card({ title, action, children, flush = false }: { title?: string; action?: ReactNode; children: ReactNode; flush?: boolean }) {
   return (
-    <section className="rise rounded-2xl border border-line bg-surface">
+    <section className="card rounded-2xl border border-line bg-surface">
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -22,7 +23,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 id="page-title" tabIndex={-1} className="text-3xl font-bold sm:text-[2.1rem]">
+        <h1 id="page-title" tabIndex={-1} className="text-3xl font-semibold sm:text-[2.1rem]">
           {title}
         </h1>
         {subtitle && <p className="mt-1 max-w-2xl text-sm text-muted">{subtitle}</p>}
@@ -42,7 +43,7 @@ export function Button({ children, variant = 'primary', className = '', ...props
   return (
     <button
       {...props}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${BUTTONS[variant]} ${className}`}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold whitespace-nowrap active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${BUTTONS[variant]} ${className}`}
     >
       {children}
     </button>
@@ -62,10 +63,17 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 export const inputClass = 'h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-brand';
 
 // A dialog that keeps keyboard focus inside, closes on Escape and returns focus when it closes.
-export function Modal({ title, onClose, children, placement = 'center' }: { title: string; onClose: () => void; children: ReactNode; placement?: 'center' | 'right' }) {
+export function Modal({ title, onClose, children, placement = 'center' }: { title: string; onClose: () => void; children: ReactNode; placement?: 'center' | 'right' | 'wide' }) {
   const panel = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const [closing, setClosing] = useState(false);
+  // The panel leaves the way it came, then the page removes it.
+  const close = () => {
+    if (reducedMotion()) return onClose();
+    setClosing(true);
+    setTimeout(onClose, 200);
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -88,30 +96,32 @@ export function Modal({ title, onClose, children, placement = 'center' }: { titl
       }
     };
     document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    const page = document.documentElement;
+    page.style.setProperty('--scrollbar', `${window.innerWidth - page.clientWidth}px`);
+    page.classList.add('locked');
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      page.classList.remove('locked');
       before?.focus();
     };
   }, []);
 
-  const right = placement === 'right';
+  const right = placement !== 'center';
   return (
-    <div className={`fixed inset-0 z-50 flex ${right ? 'justify-end' : 'items-end justify-center sm:items-center sm:p-4'}`}>
-      <div className="absolute inset-0 bg-[#06100f]/55" onClick={onClose} aria-hidden />
+    <div className={`fixed inset-0 z-50 flex ${closing ? 'closing' : ''} ${right ? 'justify-end' : 'items-end justify-center sm:items-center sm:p-4'}`}>
+      <div className="fade-in absolute inset-0 bg-black/50" onClick={close} aria-hidden />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className={`relative flex w-full flex-col bg-surface shadow-2xl ${right ? 'slide-in h-full max-w-sm' : 'rise-fast max-h-[92vh] max-w-2xl rounded-t-2xl sm:rounded-2xl'}`}
+        className={`relative flex w-full flex-col bg-surface shadow-2xl ${right ? `slide-in h-full ${placement === 'wide' ? 'max-w-2xl' : 'max-w-sm'}` : 'rise-fast max-h-[92vh] max-w-2xl rounded-t-2xl sm:rounded-2xl'}`}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="dialog-title" className="text-lg font-semibold">
             {title}
           </h2>
-          <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-[10px] hover:bg-sunken" aria-label="Close">
+          <button onClick={close} className="flex h-9 w-9 items-center justify-center rounded-[10px] hover:bg-sunken" aria-label="Close">
             <X size={20} />
           </button>
         </div>
@@ -155,22 +165,19 @@ export function StageBadge({ stage, late, atRisk }: { stage: Stage; late?: boole
 export function ResultBadge({ result }: { result: string }) {
   const pass = result === 'Pass';
   return (
-    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${pass ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger'}`}>{pass ? 'Passed' : 'Failed'}</span>
+    <span className={`text-xs font-semibold ${pass ? 'text-ok' : 'rounded-full bg-danger-soft px-2.5 py-0.5 text-danger'}`}>{pass ? 'Passed' : 'Failed'}</span>
   );
 }
 
-// The "seam": the stitched (solid) part is done, the dashed part is still to do.
+// Progress bar: the filled part is done.
 export function Seam({ done, total, tone = 'brand', label }: { done: number; total: number; tone?: 'brand' | 'warn' | 'ok' | 'ship'; label: string }) {
   const value = percent(done, total);
-  const color = { brand: 'var(--tf-brand)', warn: 'var(--tf-warn)', ok: 'var(--tf-ok)', ship: 'var(--tf-ship)' }[tone];
+  const color = { brand: 'var(--tf-brand)', warn: 'var(--tf-progress)', ok: 'var(--tf-ok)', ship: 'var(--tf-ship)' }[tone];
   return (
     <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${formatNumber(done)} of ${formatNumber(total)} pieces, ${value}%`} className="relative h-3 w-full">
-      <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-line" aria-hidden />
-      <span className="seam-line absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: `${value}%`, background: color }} aria-hidden />
-      {value > 0 && value < 100 && (
-        <span className="seam-knot absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-surface" style={{ left: `${value}%`, borderColor: color }} aria-hidden />
-      )}
-    </div>
+      <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-sunken" aria-hidden />
+      <span className="fill absolute top-1/2 left-0 h-1.5 -translate-y-1/2 rounded-full" style={{ width: `${value}%`, background: color }} aria-hidden />
+          </div>
   );
 }
 

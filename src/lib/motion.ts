@@ -13,7 +13,7 @@ export function changePage(update: () => void) {
 }
 
 // Counts up to a number when it first appears, and from the old number when it changes.
-export function useCountUp(value: number, duration = 1100) {
+export function useCountUp(value: number, duration = 900) {
   const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export function useCountUp(value: number, duration = 1100) {
     let frame = requestAnimationFrame(function step(now) {
       start ||= now;
       const t = Math.min(1, (now - start) / duration);
-      setShown(Math.round(from + (value - from) * (1 - (1 - t) ** 3)));
+      setShown(Math.round(from + (value - from) * (1 - (1 - t) ** 4)));
       if (t < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
