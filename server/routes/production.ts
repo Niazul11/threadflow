@@ -12,11 +12,11 @@ export const MAX_DEFECT_RATE = 2.5;
 
 export const productionRouter = Router();
 
-productionRouter.get('/lines', async (_req, res) => {
+productionRouter.get('/lines', allow('production'), async (_req, res) => {
   res.json(await query('SELECT "lineCode", "name" FROM "ProductionLine" ORDER BY "lineCode"'));
 });
 
-productionRouter.get('/output', async (_req, res) => {
+productionRouter.get('/output', allow('production'), async (_req, res) => {
   res.json(
     await query(`
       SELECT "id", "date", "lineCode", "poNumber", "totalDailyPcs" AS "producedPcs", "targetPcs", "supervisor"
@@ -59,7 +59,7 @@ productionRouter.post('/output', allow('production'), async (req: AuthRequest, r
   res.status(201).json(withStage(updated));
 });
 
-productionRouter.get('/quality', async (_req, res) => {
+productionRouter.get('/quality', allow('production'), async (_req, res) => {
   res.json(
     await query(`
       SELECT "id", "date", "poNumber", "sampleSize" AS "checkedPcs", "totalDefects" AS "defectivePcs", "result", "inspector"
