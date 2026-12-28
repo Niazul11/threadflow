@@ -2,12 +2,14 @@
 
 # ThreadFlow
 
-**Garment order tracking, from booking to shipment**
+**Your order. Our word.**
+
+Garment order tracking, from booking to shipment
 
 A web app for a garment export factory. Merchandisers book buyer orders, the production team records daily sewing output and quality checks, and everyone can see each order's stage and which orders are running late.
 
-[![Live demo](https://img.shields.io/badge/Live_demo-Open_app-0B6E64?style=for-the-badge&logo=cloudflare&logoColor=white&labelColor=555555)](https://threadflow.niajulnaim.workers.dev)
-[![Portfolio](https://img.shields.io/badge/Portfolio-Md._Niazul_Islam_Naim-0D2F2C?style=for-the-badge&labelColor=555555)](https://niazulnaim.pages.dev)
+[![Live demo](https://img.shields.io/badge/Live_demo-Open_app-1C7A4D?style=for-the-badge&logo=cloudflare&logoColor=white&labelColor=555555)](https://threadflow.niajulnaim.workers.dev)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Md._Niazul_Islam_Naim-17191C?style=for-the-badge&labelColor=555555)](https://niazulnaim.pages.dev)
 [![CI](https://img.shields.io/github/actions/workflow/status/Niazul11/threadflow/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Niazul11/threadflow/actions/workflows/ci.yml)
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
@@ -27,20 +29,20 @@ A web app for a garment export factory. Merchandisers book buyer orders, the pro
   <img src="docs/dashboard-dark.png" alt="Dashboard in dark mode" width="49%">
 </p>
 <p align="center">
-  <img src="docs/order-details.png" alt="Order page with the ship-date forecast and progress lines" width="80%">
+  <img src="docs/order-details.png" alt="An order open in the side panel next to the order list" width="80%">
 </p>
 
 ## Try it
 
 Open the [live demo](https://threadflow.niajulnaim.workers.dev) and choose a role on the sign-in page. All three demo accounts use the password `password123`.
 
-| Role | Email | Can do |
-|---|---|---|
-| Admin | `admin@threadflow.com` | Everything |
-| Merchandiser | `merchandiser@threadflow.com` | Add buyers, create orders, record shipments |
-| Production | `supervisor@threadflow.com` | Record sewing output and quality checks |
+| Role | Email | Sees | Can do |
+|---|---|---|---|
+| Admin | `admin@threadflow.com` | Every page | Everything |
+| Merchandiser | `merchandiser@threadflow.com` | Dashboard, Orders, Buyers | Add buyers, create orders, record shipments |
+| Production | `supervisor@threadflow.com` | Dashboard, Orders, Production, Quality check | Record sewing output and quality checks |
 
-Every signed-in user can see every page. The server checks the role before any change is saved.
+Each role sees only the pages it works with. The server also refuses to send the data of the other pages, and checks the role again before any change is saved.
 
 Try anything: the demo factory starts fresh every day, and its dates are counted from today (`server/demo.ts`).
 
@@ -48,17 +50,19 @@ Try anything: the demo factory starts fresh every day, and its dates are counted
 
 | | |
 |---|---|
-| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, a chart of the last 14 working days against the target, orders by stage, the latest activity, late orders, orders at risk of being late and shipments due in the next 30 days. |
-| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage, search by PO, buyer or style, and export the rows on screen as a CSV file for Excel. |
+| **Dashboard** | Pieces ordered, sewn, passed QC and shipped for all open orders, a chart of the last 14 working days against the target, the orders that need attention and the latest activity. |
+| **Orders** | Create a purchase order (buyer, style, quantity, unit price, ship date). Filter by stage, search, sort by any column, and export the rows on screen as a CSV file for Excel. |
+| **Side panel** | A click on an order opens it next to the list, so you keep your place. Ctrl+click opens the full page. |
+| **Ship calendar** | See the ship dates of all orders on a month calendar. |
 | **Order page** | All order details, progress lines for sewing, quality check and shipment, and the list of output and inspections. |
 | **History** | Every order lists who created it, recorded output, checked or shipped pieces, and when. Each line is saved in the same transaction as the change itself. |
 | **Ship-date forecast** | From the sewing pace so far, each order page says on which day the sewing will end, how many pieces a day are needed, and whether that is in time. |
 | **Quick search** | Press Ctrl+K on any page to jump to an order or a page. |
-| **Production** | Record a day's output from a sewing line. Efficiency is produced pieces divided by the target. |
+| **Production** | Record a day's output from a sewing line. The table is grouped by day. Efficiency is produced pieces divided by the target. |
 | **Quality check** | Record a final inspection. A batch passes when 2.5% or fewer of the checked pieces are defective. |
 | **Shipment** | Ship pieces that have passed QC. The server never lets shipped pieces exceed passed pieces. |
-| **Motion** | Pages fade into each other, progress bars are sewn like a thread and totals count up. Plain CSS and the browser's own view transitions, no animation library. |
-| **Display settings** | Light, dark or device theme, three text sizes, high contrast and reduce motion. Saved on the device. |
+| **Motion** | Pages fade into each other, panels slide in and totals count up. Plain CSS and the browser's own view transitions, no animation library. |
+| **Settings** | Light, dark or device theme, three text sizes, high contrast and reduce motion. Saved on the device. |
 | **Keyboard friendly** | Skip link, visible focus, dialogs that keep focus inside and close with Esc, and a link for every page and order. |
 
 ## How an order moves
@@ -96,7 +100,7 @@ The server also checks the numbers before saving:
 | Front end | React 19, TypeScript, Tailwind CSS 4, Vite |
 | Back end | Node.js, Express 5 REST API |
 | Database | PostgreSQL, `pg` driver with plain parameterised SQL |
-| Auth | Passwords hashed with bcryptjs, sessions with JSON Web Tokens, a role check on every change |
+| Auth | Passwords hashed with bcryptjs, sessions with JSON Web Tokens, a role check on every change and on the data of each page |
 | Hosting | Vercel runs the API as a serverless function. A Cloudflare Worker serves the pages and passes `/api` to it |
 
 ## API
@@ -105,14 +109,14 @@ The server also checks the numbers before saving:
 |---|---|---|
 | POST | `/api/auth/login` | anyone |
 | GET | `/api/auth/me`, `/api/dashboard` | signed in |
-| GET / POST | `/api/buyers` | read: signed in, add: merchandiser |
+| GET / POST | `/api/buyers` | merchandiser |
 | PUT | `/api/buyers/:id` | merchandiser |
 | GET / POST | `/api/orders` | read: signed in, create: merchandiser |
 | GET | `/api/orders/:id` | signed in |
 | POST | `/api/orders/:id/ship` | merchandiser |
-| GET | `/api/production/lines` | signed in |
-| GET / POST | `/api/production/output` | read: signed in, add: production |
-| GET / POST | `/api/production/quality` | read: signed in, add: production |
+| GET | `/api/production/lines` | production |
+| GET / POST | `/api/production/output` | production |
+| GET / POST | `/api/production/quality` | production |
 
 ## Project structure
 
@@ -133,9 +137,9 @@ The server also checks the numbers before saving:
 └── src/
     ├── App.tsx             # sign-in state and pages
     ├── api.ts              # fetch helper that sends the token
-    ├── lib/                # router, display settings, toast messages
+    ├── lib/                # router, pages of each role, display settings, toast messages
     ├── pages/              # Dashboard, Orders, Order page, Buyers, Production, Quality
-    └── components/         # sidebar layout and shared UI
+    └── components/         # top bar, side panel, calendar and shared UI
 ```
 
 A request flows like this: a page calls `api('/orders')`, Express checks the token in `auth.ts`, the route runs a SQL query, and JSON goes back to the page.
@@ -161,7 +165,7 @@ The tests need a local PostgreSQL database whose name contains `test`. They wipe
 TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/threadflow_test npm test
 ```
 
-They start the real API and check login, the ship-date forecast, the limit on wrong passwords, roles, quantity rules, the quality check limit, the order history, the daily totals and the daily reset of the demo. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
+They start the real API and check login, the ship-date forecast, the limit on wrong passwords, what each role can read and change, quantity rules, the quality check limit, the order history, the daily totals and the daily reset of the demo. Two tests send several requests at the same moment to confirm that the row lock keeps every shipment and sewing entry correct. GitHub Actions runs them on every push.
 
 ## Known limits
 
