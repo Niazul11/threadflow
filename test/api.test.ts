@@ -44,6 +44,20 @@ test('each role can only change its own part', async () => {
   assert.equal((await call('POST', '/orders/ORD-002/ship', { token: tokens.supervisor, body: { quantity: 1 } })).status, 403);
 });
 
+test('each role can only read the pages it works with', async () => {
+  const status = async (path: string, name: string) => (await call('GET', path, { token: tokens[name] })).status;
+  assert.equal(await status('/buyers', 'supervisor'), 403);
+  assert.equal(await status('/production/output', 'merchandiser'), 403);
+  assert.equal(await status('/production/quality', 'merchandiser'), 403);
+  assert.equal(await status('/production/lines', 'merchandiser'), 403);
+  assert.equal(await status('/buyers', 'merchandiser'), 200);
+  assert.equal(await status('/production/output', 'supervisor'), 200);
+  for (const name of ['admin', 'merchandiser', 'supervisor']) {
+    assert.equal(await status('/orders', name), 200);
+    assert.equal(await status('/dashboard', name), 200);
+  }
+});
+
 test('a new order is checked, totalled and kept unique', async () => {
   const send = (changes: object) => call('POST', '/orders', { token: tokens.merchandiser, body: { ...newOrder, ...changes } });
   assert.equal((await send({ shipDate: '2026-11-01' })).status, 400);

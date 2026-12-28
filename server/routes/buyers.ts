@@ -5,7 +5,7 @@ import { allow } from '../auth.js';
 
 export const buyersRouter = Router();
 
-buyersRouter.get('/', async (_req, res) => {
+buyersRouter.get('/', allow('merchandiser'), async (_req, res) => {
   const buyers = await query(`
     SELECT b."id", b."name", b."code", b."country", b."contactEmail", b."contactPhone", b."address",
            COUNT(o."id")::int AS "orderCount"
