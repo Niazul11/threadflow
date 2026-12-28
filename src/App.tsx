@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, session } from './api';
 import type { User } from './types';
 import { useRoute } from './lib/router';
+import { PAGES_FOR } from './lib/roles';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -33,13 +34,16 @@ export default function App() {
     setUser(null);
   }
 
+  // A link to a page of another role opens the dashboard.
+  const page = PAGES_FOR[user.role].includes(route.page) ? route.page : 'dashboard';
+
   return (
-    <Layout user={user} page={route.page} onSignOut={signOut}>
-      {route.page === 'dashboard' && <Dashboard />}
-      {route.page === 'orders' && (route.orderId ? <OrderDetails key={route.orderId} id={route.orderId} user={user} /> : <Orders user={user} />)}
-      {route.page === 'buyers' && <Buyers user={user} />}
-      {route.page === 'production' && <Production user={user} />}
-      {route.page === 'quality' && <Quality user={user} />}
+    <Layout user={user} page={page} onSignOut={signOut}>
+      {page === 'dashboard' && <Dashboard />}
+      {page === 'orders' && (route.orderId ? <OrderDetails key={route.orderId} id={route.orderId} user={user} /> : <Orders user={user} />)}
+      {page === 'buyers' && <Buyers user={user} />}
+      {page === 'production' && <Production user={user} />}
+      {page === 'quality' && <Quality user={user} />}
     </Layout>
   );
 }

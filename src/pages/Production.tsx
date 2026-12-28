@@ -2,8 +2,9 @@ import { FormEvent, useState } from 'react';
 import { api } from '../api';
 import { useLoad } from '../useLoad';
 import type { Line, Order, OutputEntry, User } from '../types';
-import { formatDate, formatNumber, percent, today } from '../format';
-import { Button, Card, Empty, ErrorText, Field, inputClass, Loading, PageHeader } from '../components/ui';
+import { formatNumber, percent, today } from '../format';
+import { DayRows } from '../components/DayRows';
+import { Button, Card, ErrorText, Field, inputClass, PageHeader } from '../components/ui';
 
 export default function Production({ user }: { user: User }) {
   const { data: entries, error, reload } = useLoad<OutputEntry[]>('/production/output');
@@ -20,40 +21,29 @@ export default function Production({ user }: { user: User }) {
           </div>
         )}
         <div className={canRecord ? 'lg:col-span-2' : 'lg:col-span-3'}>
-          <Card title="Recent output">
-            {!entries ? (
-              <Loading />
-            ) : entries.length === 0 ? (
-              <Empty text="No output recorded yet." />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>PO</th>
+          <DayRows
+            title="Recent output"
+            empty="No output recorded yet."
+            entries={entries}
+            head={
+              <>
+                <th>PO</th>
                       <th>Line</th>
                       <th className="text-right">Produced</th>
                       <th className="text-right">Target</th>
                       <th className="text-right">Efficiency</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {entries.map((e) => (
-                      <tr key={e.id}>
-                        <td >{formatDate(e.date)}</td>
-                        <td >{e.poNumber}</td>
-                        <td >{e.lineCode}</td>
+              </>
+            }
+            row={(e) => (
+              <>
+                <td>{e.poNumber}</td>
+                        <td>{e.lineCode}</td>
                         <td className="text-right">{formatNumber(e.producedPcs)}</td>
                         <td className="text-right">{formatNumber(e.targetPcs)}</td>
                         <td className="text-right">{percent(e.producedPcs, e.targetPcs)}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              </>
             )}
-          </Card>
+          />
         </div>
       </div>
     </>

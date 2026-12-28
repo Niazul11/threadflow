@@ -1,36 +1,48 @@
 import { useState } from 'react';
-import { ClipboardCheck, FilePlus2, Shirt, Truck } from 'lucide-react';
 import type { Activity } from '../types';
-import { formatTime } from '../format';
+import { dayName, dayOf, timeOf } from '../format';
 import { links } from '../lib/router';
 import { Card, Empty } from './ui';
 
-const ICON = { created: FilePlus2, sewn: Shirt, checked: ClipboardCheck, shipped: Truck };
 const SHORT = 8;
 
-// One line of history. With an orderId it also names the order and links to it.
-export function ActivityLine({ entry: a, orderId }: { entry: Activity; orderId?: string }) {
-  const Icon = ICON[a.kind];
+// Says what happened in a few words, and keeps the numbers for the second part.
+export function describe(a: Activity) {
+  const check = /^Checked ([\d,]+) pieces, ([\d,]+) defective, (passed|failed)$/.exec(a.text);
+  if (check) return { title: `Quality check ${check[3]}`, detail: `${check[2]} of ${check[1]} pieces defective`, bad: check[3] === 'failed' };
+  const sewn = /^Recorded ([\d,]+) pieces sewn on (.+)$/.exec(a.text);
+  if (sewn) return { title: `${sewn[1]} pieces sewn`, detail: sewn[2], bad: false };
+  return { title: a.text, detail: '', bad: false };
+}
+
+const DOT = { created: 'bg-muted', sewn: 'bg-[var(--tf-progress)]', checked: 'bg-ok', shipped: 'bg-ship' } as const;
+
+// One line for each thing that happened. On the dashboard a line names its order and links to it,
+// on the page of an order it names the person instead.
+export function ActivityList({ entries, linked = false }: { entries: (Activity & { orderId?: string })[]; linked?: boolean }) {
   return (
-    <li className="flex gap-3 py-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken text-muted" aria-hidden>
-        <Icon size={16} />
-      </span>
-      <div className="min-w-0 text-sm">
-        <p>{a.text}</p>
-        <p className="mt-0.5 text-xs text-muted">
-          {orderId && (
-            <>
-              <a href={links.order(orderId)} className="font-medium">
-                {a.poNumber}
-              </a>
-              {', '}
-            </>
-          )}
-          {a.person}, <time dateTime={a.at}>{formatTime(a.at)}</time>
-        </p>
-      </div>
-    </li>
+    <ol className="-my-2">
+      {entries.map((a) => {
+        const { title, detail, bad } = describe(a);
+        return (
+          <li key={a.id} className="relative -mx-2 flex items-baseline gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-sunken/60">
+            <span className={`h-2 w-2 shrink-0 -translate-y-px rounded-full ${bad ? 'bg-danger' : DOT[a.kind]}`} aria-hidden />
+            <span className={`grid min-w-0 flex-1 gap-x-4 ${linked ? 'sm:grid-cols-[11.5rem_8.5rem_minmax(0,1fr)]' : ''}`}>
+              <span className={`font-medium ${bad ? 'text-danger' : ''}`}>{title}</span>
+              {linked && a.orderId && (
+                <a href={links.order(a.orderId)} data-plain className="after:absolute after:inset-0">
+                  {a.poNumber}
+                </a>
+              )}
+              <span className={linked ? 'text-muted' : 'text-xs text-muted'}>{linked ? detail : [detail, a.person].filter(Boolean).join(', ')}</span>
+            </span>
+            <time dateTime={a.at} className="shrink-0 text-xs text-muted tabular-nums">
+              {dayName(dayOf(a.at)).replace(/ \d{4}$/, '')}, {timeOf(a.at)}
+            </time>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -42,11 +54,7 @@ export function History({ entries }: { entries: Activity[] }) {
         <Empty text="Nothing has been recorded yet." />
       ) : (
         <>
-          <ol className="-my-3 divide-y divide-line">
-            {(all ? entries : entries.slice(0, SHORT)).map((a) => (
-              <ActivityLine key={a.id} entry={a} />
-            ))}
-          </ol>
+          <ActivityList entries={all ? entries : entries.slice(0, SHORT)} />
           {entries.length > SHORT && (
             <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-5 text-sm font-semibold text-brand hover:underline">
               {all ? 'Show less' : `Show all ${entries.length}`}
